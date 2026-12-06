@@ -198,6 +198,7 @@ Before assigning a new story ID, inspect `git worktree list --porcelain`, search
 | [F-S115](#f-s115-upgrade-to-inventree-173--api-570) | Upgrade the runtime baseline and order creation-date contract to InvenTree 1.7.3/API 570. | Done |
 | [F-S116](#f-s116-upgrade-to-inventree-174--api-570) | Upgrade the runtime baseline to InvenTree 1.7.4/API 570. | Done |
 | [F-S117](#f-s117-guarded-notes-image-upload-embedding-and-removal) | Add scoped notes-image reads and guarded upload, HTML embedding, replacement/removal and render reuse. | Done |
+| [F-S118](#f-s118-upgrade-to-inventree-175--api-570) | Upgrade the tested InvenTree baseline to 1.7.5/API 570 without expanding MCP contracts. | Active |
 
 ## Milestone 0: Repository And Planning
 
@@ -4044,3 +4045,25 @@ The API has no global reference check, atomic upload/content transaction or CAS.
 - Media follow-up validation: old setup failed the worker file-visibility assertion; corrected whole-parent `go test -count=1 -race -timeout=20m ./internal/testenv -run '^TestSharedInvenTreeFixturesAndParallelRuns$'` passed (189.619s), including real housekeeping retention and exact bytes. The initially child-filtered command also hit the existing parent fixture-count cleanup and was replaced with the complete parent command. Matched full unit race/coverage rerun passed. Testenv unit-only coverage is 67.7100% (411/607) to 67.5987% (411/608), down 0.1114 percentage points for the worker mount assignment, which requires Docker and is directly exercised by the default-on live regression; a mirrored configuration unit test would not verify storage visibility. No additional production branch is uncovered. Go, QA, product and infosec reviewed the actual follow-up with no actionable findings. The exact-staged full default race gate passed after the fix (inventree 272.223s, tools 273.929s, testenv 203.426s); full testenv coverage is 81.2%, up from 79.9%. Lint reports 0 issues. Latest-head CI remains required before readiness.
 
 - CI reproduction limits: the complete uncached CI-style rerun after attempt 2 passed pricing and note-image cases but hit the unchanged local self-update process probe's 5-second deadline. The final exact-staged default full suite passed after the media correction. No pricing/process timeout or queue-policy change is claimed; those timing failures remain distinct from the reproduced storage defect. Final QA/product completion evidence review passed with no actionable findings.
+
+### F-S118: Upgrade To InvenTree 1.7.5 / API 570
+
+- Status: `Active`
+- Tracking: existing PR https://github.com/davidvanlaatum/inventree-mcp/pull/343; no new issue created.
+- Depends on: F-S116, F-S117 (Done)
+- Scope: complete Dependabot's 1.7.5 patch upgrade from current main `7433110`; retain API 570 and existing MCP tools/scopes/guards. No release or deployment.
+- Reservation: every registered worktree's TASKS.md and open/closed exact-title issue search checked on 2026-12-07; F-S118 was unused.
+- Branch: existing PR branch `dependabot/docker/internal/testenv/inventree/inventree-1.7.5`, based on current main `7433110`.
+- Assumptions: upstream fixes do not authorize new capabilities or changes to production InvenTree/proxy configuration. Preserve historical validation attribution; the unreleased 1.7.4 compatibility row becomes the unreleased 1.7.5 row because no tagged release carried 1.7.4.
+- Plan: align `internal/buildinfo/buildinfo.go` and Docker pins plus README compatibility; inspect official source/API revision; update current PLAN/schema/tool/recipe baseline prose; validate full staged Docker race suite and matched base/head package coverage, lint and generated manifests; complete Go/QA/product/infosec review and latest-head CI.
+- Source evidence: official 1.7.5 commit `af1677776f54cf1dc60cf16d7d32951c1e26ecc2` retains API 570. Authentication-email trusted URLs, bundled nginx media auth Host forwarding, settings cache/fallback and announcement boolean handling change at runtime. UI fixes do not add REST fields. Original schema export provenance is retained.
+- Bulk assessment: no new mutating operation; no bulk counterpart required.
+- Acceptance:
+  - [x] Align runtime/Docker pins, compatibility mapping and current baseline docs.
+  - [x] Inspect upstream runtime/API changes and preserve existing MCP contracts.
+  - [x] Pass full local Docker race suite and matched per-package coverage comparison.
+  - [x] Complete Go/QA/product/infosec reviews and resolve actionable findings.
+  - [ ] Pass latest-head CI and align PR metadata.
+- Validation: full staged `go test -race -timeout=20m -covermode=atomic -coverprofile=<profile> ./...` passed against 1.7.5/API 570 (client 333.620s, server 254.825s, testenv 263.455s, tools 309.799s). Matched base `7433110` and head `go test -tags no_integration_tests -race -p=1 -covermode=atomic -coverprofile=<profile> ./...` passed with identical covered/total statement counts across all 23 packages containing executable statements. `go vet ./...`, `golangci-lint run ./...` (0 issues), `go mod tidy -diff`, `go generate ./internal/tools` (no drift), schema SHA256 and `git diff --check` passed. Initial Dependabot CI failed only the Docker/build-info pin synchronization test; the runtime pin correction addresses it. Latest-head CI remains required before readiness.
+- Review: Senior Go Developer, Senior QA / Test Architect, Senior Product Manager and Senior Infosec Reviewer completed read-only-by-instruction workspace reviews. Corrected two stale present-tense 1.7.4 baseline statements in the F-S117 documentation; focused Go/product reruns passed. No unresolved actionable findings or unexpected reviewer edits.
+- Residual risk: upstream production proxy/email configuration and populated legacy upgrades are not exercised by disposable API suites; unchanged API revision does not prove unexercised upstream behavior.
