@@ -198,7 +198,7 @@ Before assigning a new story ID, inspect `git worktree list --porcelain`, search
 | [F-S115](#f-s115-upgrade-to-inventree-173--api-570) | Upgrade the runtime baseline and order creation-date contract to InvenTree 1.7.3/API 570. | Done |
 | [F-S116](#f-s116-upgrade-to-inventree-174--api-570) | Upgrade the runtime baseline to InvenTree 1.7.4/API 570. | Done |
 | [F-S117](#f-s117-guarded-notes-image-upload-embedding-and-removal) | Add scoped notes-image reads and guarded upload, HTML embedding, replacement/removal and render reuse. | Done |
-| [F-S118](#f-s118-upgrade-to-inventree-175--api-570) | Upgrade the tested InvenTree baseline to 1.7.5/API 570 without expanding MCP contracts. | Active |
+| [F-S118](#f-s118-upgrade-to-inventree-175--api-570) | Upgrade the tested InvenTree baseline to 1.7.5/API 570 without expanding MCP contracts. | Done |
 
 ## Milestone 0: Repository And Planning
 
@@ -4048,7 +4048,7 @@ The API has no global reference check, atomic upload/content transaction or CAS.
 
 ### F-S118: Upgrade To InvenTree 1.7.5 / API 570
 
-- Status: `Active`
+- Status: `Done`
 - Tracking: existing PR https://github.com/davidvanlaatum/inventree-mcp/pull/343; no new issue created.
 - Depends on: F-S116, F-S117 (Done)
 - Scope: complete Dependabot's 1.7.5 patch upgrade from current main `7433110`; retain API 570 and existing MCP tools/scopes/guards. No release or deployment.
@@ -4063,7 +4063,9 @@ The API has no global reference check, atomic upload/content transaction or CAS.
   - [x] Inspect upstream runtime/API changes and preserve existing MCP contracts.
   - [x] Pass full local Docker race suite and matched per-package coverage comparison.
   - [x] Complete Go/QA/product/infosec reviews and resolve actionable findings.
-  - [ ] Pass latest-head CI and align PR metadata.
-- Validation: full staged `go test -race -timeout=20m -covermode=atomic -coverprofile=<profile> ./...` passed against 1.7.5/API 570 (client 333.620s, server 254.825s, testenv 263.455s, tools 309.799s). Matched base `7433110` and head `go test -tags no_integration_tests -race -p=1 -covermode=atomic -coverprofile=<profile> ./...` passed with identical covered/total statement counts across all 23 packages containing executable statements. `go vet ./...`, `golangci-lint run ./...` (0 issues), `go mod tidy -diff`, `go generate ./internal/tools` (no drift), schema SHA256 and `git diff --check` passed. Initial Dependabot CI failed only the Docker/build-info pin synchronization test; the runtime pin correction addresses it. Latest-head CI remains required before readiness.
+  - [x] Pass implementation-head CI and align PR metadata.
+- Validation: full staged `go test -race -timeout=20m -covermode=atomic -coverprofile=<profile> ./...` passed against 1.7.5/API 570 (client 333.620s, server 254.825s, testenv 263.455s, tools 309.799s). Matched base `7433110` and head `go test -tags no_integration_tests -race -p=1 -covermode=atomic -coverprofile=<profile> ./...` passed with identical covered/total statement counts across all 23 packages containing executable statements. `go vet ./...`, `golangci-lint run ./...` (0 issues), `go mod tidy -diff`, `go generate ./internal/tools` (no drift), schema SHA256 and `git diff --check` passed. Initial Dependabot CI failed only the Docker/build-info pin synchronization test; the runtime pin correction addresses it. Implementation commit `7b0dd47` passed all six PR #343 checks: Go race/coverage, lint, Release Preview and three CodeQL checks. The documentation-only completion commit must also pass latest-head CI before final handoff.
 - Review: Senior Go Developer, Senior QA / Test Architect, Senior Product Manager and Senior Infosec Reviewer completed read-only-by-instruction workspace reviews. Corrected two stale present-tense 1.7.4 baseline statements in the F-S117 documentation; focused Go/product reruns passed. No unresolved actionable findings or unexpected reviewer edits.
 - Residual risk: upstream production proxy/email configuration and populated legacy upgrades are not exercised by disposable API suites; unchanged API revision does not prove unexercised upstream behavior.
+
+- Dependency check: no Planned or Blocked task depends on F-S118; no successor status transition is needed. No release or deployment.
