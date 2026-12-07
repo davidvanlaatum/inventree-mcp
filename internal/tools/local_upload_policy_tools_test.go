@@ -2,7 +2,9 @@ package tools
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"strconv"
 	"testing"
 
 	"github.com/davidvanlaatum/dvgoutils/logging/testhandler"
@@ -95,8 +97,8 @@ func TestGetLocalUploadPolicyThroughMCPBoundary(t *testing.T) {
 	r.True(ok)
 	a.Equal(StatusOK, structured["status"])
 	a.Equal(true, structured["local_path_enabled"])
-	a.Equal(float64(10*1024*1024), structured["attachment_max_bytes"])
-	a.Equal(float64(upload.CompanyImageMaxBytes), structured["company_image_max_bytes"])
+	a.Equal(json.Number(strconv.Itoa(10*1024*1024)), structured["attachment_max_bytes"])
+	a.Equal(json.Number(strconv.FormatInt(upload.CompanyImageMaxBytes, 10)), structured["company_image_max_bytes"])
 	a.Equal([]any{"/uploads"}, structured["allowed_roots"])
 	a.NotContains(structured, "local_path")
 	r.NoError(session.Close())

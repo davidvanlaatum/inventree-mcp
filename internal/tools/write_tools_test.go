@@ -447,14 +447,14 @@ func TestDeleteAttachmentMissingConfirmReturnsStructuredClarificationThroughMCP(
 	structured := result.StructuredContent.(map[string]any)
 	a.Equal(StatusClarificationRequired, structured["status"])
 	record := structured["record"].(map[string]any)
-	a.Equal(float64(90), record["pk"])
+	a.Equal(json.Number("90"), record["pk"])
 	clarification := structured["clarification"].(map[string]any)
 	a.Equal(StatusClarificationRequired, clarification["status"])
 	a.Equal("confirm", clarification["retry"])
 	candidates := clarification["candidates"].([]any)
 	r.Len(candidates, 1)
 	fields := candidates[0].(map[string]any)["fields"].(map[string]any)
-	a.Equal(float64(34), fields["file_size"])
+	a.Equal(json.Number("34"), fields["file_size"])
 }
 
 func TestUploadAttachmentAllowlistRecoveryReturnsStructuredOutputThroughMCP(t *testing.T) {
@@ -578,7 +578,7 @@ func TestPartWriteRecoveryPassesTypedMCPOutputValidation(t *testing.T) {
 		a.Equal(StatusPartialFailure, structured["status"])
 		_, hasRecord := structured["record"]
 		a.False(hasRecord)
-		a.Equal(map[string]any{"pk": float64(10)}, structured["recovery"])
+		a.Equal(map[string]any{"pk": json.Number("10")}, structured["recovery"])
 		a.NotEmpty(structured["recovery_plan"])
 	}
 }

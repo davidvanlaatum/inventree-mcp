@@ -2,6 +2,7 @@ package tools
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"testing"
@@ -548,7 +549,7 @@ func TestTransferStockItemAuthorizationAndMCPWireContract(t *testing.T) {
 	plan := planned["plan"].(map[string]any)
 	transfer := plan["transfer"].(map[string]any)
 	a.Equal(false, transfer["will_split"])
-	a.Equal(float64(20), plan["after"].(map[string]any)["location_id"])
+	a.Equal(json.Number("20"), plan["after"].(map[string]any)["location_id"])
 
 	executedResult, err := session.CallTool(ctx, &mcp.CallToolParams{Name: TransferStockItemToolName, Arguments: map[string]any{
 		"stock_item_id": 50, "destination_location_id": 20, "reason": "move", "confirm": true, "plan_hash": planned["plan_hash"],
