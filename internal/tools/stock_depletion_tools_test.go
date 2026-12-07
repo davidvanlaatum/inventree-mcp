@@ -2,6 +2,7 @@ package tools
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strconv"
 	"testing"
@@ -329,12 +330,12 @@ func TestDepleteStockItemMCPWireContract(t *testing.T) {
 	a.Equal(true, plan["will_delete"])
 	a.Equal(true, plan["high_risk"])
 	before := plan["before"].(map[string]any)
-	a.Equal(float64(2), before["quantity"])
+	a.Equal(json.Number("2"), before["quantity"])
 	a.Contains(before, "delete_on_deplete")
 	depletion := plan["depletion"].(map[string]any)
-	a.Equal(float64(0), depletion["allocated"])
+	a.Equal(json.Number("0"), depletion["allocated"])
 	a.Contains(depletion, "is_building")
-	a.Equal(float64(0), plan["after"].(map[string]any)["quantity"])
+	a.Equal(json.Number("0"), plan["after"].(map[string]any)["quantity"])
 
 	executedResult, err := session.CallTool(ctx, &mcp.CallToolParams{Name: DepleteStockItemToolName, Arguments: map[string]any{
 		"stock_item_id": 50, "reason": "remove placeholder", "confirm": true, "plan_hash": planned["plan_hash"],

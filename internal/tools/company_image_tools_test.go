@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"image"
 	"image/color"
@@ -461,7 +462,7 @@ func TestSetCompanyImageThroughMCPBoundary(t *testing.T) {
 	a.Equal(StatusOK, structured["status"])
 	a.Equal(true, structured["verified"])
 	image := structured["image"].(map[string]any)
-	a.Equal(float64(30), image["company_id"])
+	a.Equal(json.Number("30"), image["company_id"])
 	a.Equal(fmt.Sprintf("%x", sha256.Sum256(content)), image["sha256"])
 
 	recoveryResult, err := session.CallTool(ctx, &mcp.CallToolParams{Name: SetCompanyImageToolName, Arguments: map[string]any{

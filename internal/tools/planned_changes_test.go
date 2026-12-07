@@ -2,6 +2,8 @@ package tools
 
 import (
 	"context"
+	"encoding/json"
+	"strconv"
 	"testing"
 
 	"github.com/davidvanlaatum/dvgoutils/logging/testhandler"
@@ -72,7 +74,7 @@ func TestWorkflowPlannedChangesMCPWireContract(t *testing.T) {
 	stockOutput := stockResult.StructuredContent.(map[string]any)
 	stockChanges := stockOutput["planned_changes"].([]any)
 	stockFields := stockChanges[0].(map[string]any)["fields"].(map[string]any)
-	a.Equal(float64(0), stockFields["status"])
+	a.Equal(json.Number("0"), stockFields["status"])
 	a.Equal("", stockFields["batch"])
 	a.Equal("", stockFields["serial"])
 	a.NotContains(stockFields, "notes")
@@ -116,8 +118,8 @@ func TestWorkflowPlannedChangesMCPWireContract(t *testing.T) {
 	issueOutput := issueResult.StructuredContent.(map[string]any)
 	issueChanges := issueOutput["planned_changes"].([]any)
 	issueChange := issueChanges[0].(map[string]any)
-	a.Equal(float64(120), issueChange["id"])
-	a.Equal(float64(inventree.PurchaseOrderStatusPlaced), issueChange["fields"].(map[string]any)["status"])
+	a.Equal(json.Number("120"), issueChange["id"])
+	a.Equal(json.Number(strconv.Itoa(inventree.PurchaseOrderStatusPlaced)), issueChange["fields"].(map[string]any)["status"])
 
 	purchasingFake.orders[0].Status = inventree.PurchaseOrderStatusPlaced
 	purchasingFake.lines = []inventree.PurchaseOrderLineItem{{PK: 130, Order: 120, Quantity: 2, Received: 2}}
@@ -127,9 +129,9 @@ func TestWorkflowPlannedChangesMCPWireContract(t *testing.T) {
 	completeOutput := completeResult.StructuredContent.(map[string]any)
 	completeChanges := completeOutput["planned_changes"].([]any)
 	completeChange := completeChanges[0].(map[string]any)
-	a.Equal(float64(120), completeChange["id"])
+	a.Equal(json.Number("120"), completeChange["id"])
 	completeFields := completeChange["fields"].(map[string]any)
-	a.Equal(float64(inventree.PurchaseOrderStatusComplete), completeFields["status"])
+	a.Equal(json.Number(strconv.Itoa(inventree.PurchaseOrderStatusComplete)), completeFields["status"])
 	a.Equal(false, completeFields["accept_incomplete"])
 }
 
