@@ -1,1 +1,1 @@
-FROM inventree/inventree:1.7.4
+FROM inventree/inventree:1.7.5
