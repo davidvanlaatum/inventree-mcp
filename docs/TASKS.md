@@ -199,6 +199,7 @@ Before assigning a new story ID, inspect `git worktree list --porcelain`, search
 | [F-S116](#f-s116-upgrade-to-inventree-174--api-570) | Upgrade the runtime baseline to InvenTree 1.7.4/API 570. | Done |
 | [F-S117](#f-s117-guarded-notes-image-upload-embedding-and-removal) | Add scoped notes-image reads and guarded upload, HTML embedding, replacement/removal and render reuse. | Done |
 | [F-S118](#f-s118-upgrade-to-inventree-175--api-570) | Upgrade the tested InvenTree baseline to 1.7.5/API 570 without expanding MCP contracts. | Done |
+| [F-S119](#f-s119-upgrade-to-inventree-176--api-570) | Upgrade the tested InvenTree baseline to 1.7.6/API 570. | Done |
 
 ## Milestone 0: Repository And Planning
 
@@ -4069,3 +4070,22 @@ The API has no global reference check, atomic upload/content transaction or CAS.
 - Residual risk: upstream production proxy/email configuration and populated legacy upgrades are not exercised by disposable API suites; unchanged API revision does not prove unexercised upstream behavior.
 
 - Dependency check: no Planned or Blocked task depends on F-S118; no successor status transition is needed. No release or deployment.
+
+### F-S119: Upgrade To InvenTree 1.7.6 / API 570
+
+- Status: `Done`
+- Tracking: existing PR https://github.com/davidvanlaatum/inventree-mcp/pull/346.
+- Depends on: F-S118 (Done).
+- Scope: complete Dependabot’s patch upgrade on its existing branch, based on main `b4799e4`. Retain API 570 and the existing MCP tools, scopes and guards.
+- Reservation: checked registered worktrees and exact title searches across open and closed issues on 2026-12-14.
+- Plan: align the Docker and runtime pins, record upstream behavior and the release-to-baseline mapping, then verify schema integrity, the full Docker-backed race suite, package coverage, specialist review and PR checks.
+- Source evidence: official 1.7.6 commit `0a803ef22a736a479439a73d4776ed26abb59924` retains API 570. The release tightens upstream BOM substitute and exporter checks, handles deleted attachments in rebuild jobs, and fixes purchase-order batch-code generation in the web UI.
+- Acceptance:
+  - [x] Align runtime and Docker pins, the compatibility table, and baseline documentation.
+  - [x] Inspect upstream behavior and retain the existing MCP and OpenAPI contracts.
+  - [x] Pass the default local Docker race suite and compare package-level coverage.
+  - [x] Complete specialist review and address actionable findings.
+- Validation: full staged `go test -race -timeout=20m -covermode=atomic -coverprofile=<profile> ./...` passed against InvenTree 1.7.6/API 570, including client, server, test-environment and MCP tool integration packages. Base `b4799e4` and head `go test -tags no_integration_tests -race -p=1 -covermode=atomic -coverprofile=<profile> ./...` reports had identical covered and total statement counts in all 23 executable packages. `go vet ./...`, `golangci-lint run ./...`, `go mod tidy -diff`, `go generate ./internal/tools`, schema SHA256 and `git diff --check` passed. The original Dependabot CI failed the Dockerfile and build-info pin synchronization test. PR metadata records final-head CI.
+- Review: Senior Go Developer, Senior QA / Test Architect, Senior Product Manager and Senior Infosec Reviewer checked the workspace. Focused reruns confirmed the operator wording and validation limits. No unresolved actionable findings.
+- Residual risk: The MCP suite covers the API paths exposed by the server. Direct BOM substitute changes and custom exporter flows were reviewed in upstream source. Populated production database upgrades and browser-only flows are outside the disposable suite.
+- Dependency check: no Planned or Blocked task depends on F-S119.

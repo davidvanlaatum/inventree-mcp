@@ -4,7 +4,7 @@ This file is the operator-facing and agent-facing reference for registered MCP t
 
 `inventree-mcp self-update` is deliberately absent from this reference and the generated tool manifest. It is a local CLI command only and is never callable through an MCP STDIO or HTTP session; see [Local CLI self-update policy](self-update.md).
 
-The current baseline is InvenTree 1.7.5/API 570. This patch retains the existing MCP contracts, scopes and stock-allocation guards. Upstream authentication-email, media-proxy and settings fixes do not expand MCP access. See [schema notes](api-schema.md) and F-S118 in [TASKS.md](TASKS.md).
+The current baseline is InvenTree 1.7.6/API 570. Existing MCP contracts, scopes and stock-allocation guards still apply. InvenTree blocks BOM substitute changes on locked assemblies and adds view-permission checks for related data in custom exports. See [schema notes](api-schema.md) and F-S119 in [TASKS.md](TASKS.md).
 
 ## Checked Tool Manifest
 
