@@ -4,7 +4,7 @@ This file is the source of truth for first-release operator workflows. README sh
 
 Each recipe should preserve omitted fields versus explicit zero/false/empty values, prefer existing InvenTree records, and return a structured clarification instead of guessing when lookup results are ambiguous.
 
-The current baseline is InvenTree 1.7.5/API 570. This patch retains the existing MCP contracts, scopes and stock-allocation guards. Upstream authentication-email, media-proxy and settings fixes do not expand MCP access. See [schema notes](api-schema.md) and F-S118 in [TASKS.md](TASKS.md).
+The current baseline is InvenTree 1.7.6/API 570. Existing MCP contracts, scopes and stock-allocation guards still apply. InvenTree blocks BOM substitute changes on locked assemblies and adds view-permission checks for related data in custom exports. See [schema notes](api-schema.md) and F-S119 in [TASKS.md](TASKS.md).
 
 ## Local CLI Self-Update
 
