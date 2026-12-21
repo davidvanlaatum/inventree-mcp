@@ -486,6 +486,45 @@ func TestUpdateStockItemProvenancePlansValidatesSupplierAndOrder(t *testing.T) {
 	assert.Equal(t, "2.50", string(*fake.stockItems[50].PurchasePrice))
 }
 
+func TestUpdateStockItemProvenanceRejectsPurchaseOrderInputsOnWire(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	a := assert.New(t)
+	ctx, _, _ := testhandler.SetupTestHandler(t)
+	fake := newStockAdminFake()
+	fake.stockItems[50] = inventree.StockItem{PK: 50, Part: 10}
+	session, closeSession := plannedChangesSession(t, ctx, fake)
+	defer closeSession()
+
+	listed, err := session.ListTools(ctx, nil)
+	r.NoError(err)
+	found := false
+	for _, tool := range listed.Tools {
+		if tool.Name == UpdateStockItemProvenanceToolName {
+			found = true
+			properties := tool.InputSchema.(map[string]any)["properties"].(map[string]any)
+			a.Contains(properties, "purchase_price")
+			a.NotContains(properties, "purchase_order_id")
+			a.NotContains(properties, "clear_purchase_order")
+			break
+		}
+	}
+	r.True(found, "provenance tool must be registered")
+	for field, value := range map[string]any{"purchase_order_id": 120, "clear_purchase_order": true} {
+		result, err := session.CallTool(ctx, &mcp.CallToolParams{
+			Name: UpdateStockItemProvenanceToolName,
+			Arguments: map[string]any{
+				"stock_item_id": 50, "dry_run": true, "purchase_price": "2.50", field: value,
+			},
+		})
+		r.NoError(err)
+		r.True(result.IsError, "a request containing %s must be rejected in full", field)
+		r.Len(result.Content, 1)
+		a.Contains(result.Content[0].(*mcp.TextContent).Text, field)
+	}
+	a.Zero(fake.updateStockCalls)
+}
+
 func TestCanonicalStockDecimalNormalizesLeadingIntegerForms(t *testing.T) {
 	t.Parallel()
 	for input, expected := range map[string]string{
@@ -535,7 +574,7 @@ func TestUpdateStockItemProvenanceCoversClearsStalePlansAndFailures(t *testing.T
 		fake.supplierParts[40] = inventree.SupplierPartDetail{PK: 40, Part: 10, Supplier: 30}
 		fake.purchaseOrders[120] = inventree.PurchaseOrderDetail{PurchaseOrder: inventree.PurchaseOrder{PK: 120, Supplier: 30}}
 
-		input := UpdateStockItemProvenanceInput{StockItemID: 50, ClearSupplierPart: true, ClearPurchaseOrder: true, ClearPurchasePrice: true, PurchasePriceCurrency: dvgoutils.Ptr("USD"), DryRun: true}
+		input := UpdateStockItemProvenanceInput{StockItemID: 50, ClearSupplierPart: true, ClearPurchasePrice: true, PurchasePriceCurrency: dvgoutils.Ptr("USD"), DryRun: true}
 		_, plan, err := updateStockItemProvenance(stockAdminDeps(fake))(ctx, &mcp.CallToolRequest{}, input)
 		require.NoError(t, err)
 		require.Equal(t, StatusOK, plan.Status)
@@ -546,7 +585,9 @@ func TestUpdateStockItemProvenanceCoversClearsStalePlansAndFailures(t *testing.T
 		require.NoError(t, err)
 		assert.Equal(t, StatusOK, out.Status)
 		assert.True(t, fake.lastPatchNull("supplier_part"))
-		assert.True(t, fake.lastPatchNull("purchase_order"))
+		assert.False(t, fake.lastPatchHas("purchase_order"))
+		require.NotNil(t, fake.stockItems[50].PurchaseOrder)
+		assert.Equal(t, 120, *fake.stockItems[50].PurchaseOrder)
 		assert.True(t, fake.lastPatchNull("purchase_price"))
 		assert.False(t, fake.lastPatchNull("purchase_price_currency"))
 		assert.Equal(t, 7, *fake.stockItems[50].Location)
@@ -572,10 +613,10 @@ func TestUpdateStockItemProvenanceCoversClearsStalePlansAndFailures(t *testing.T
 	t.Run("supplier order mismatch refuses before write", func(t *testing.T) {
 		ctx, _, _ := testhandler.SetupTestHandler(t)
 		fake := newStockAdminFake()
-		fake.stockItems[50] = inventree.StockItem{PK: 50, Part: 10}
+		fake.stockItems[50] = inventree.StockItem{PK: 50, Part: 10, PurchaseOrder: dvgoutils.Ptr(121)}
 		fake.supplierParts[41] = inventree.SupplierPartDetail{PK: 41, Part: 10, Supplier: 30}
 		fake.purchaseOrders[121] = inventree.PurchaseOrderDetail{PurchaseOrder: inventree.PurchaseOrder{PK: 121, Supplier: 31}}
-		_, out, err := updateStockItemProvenance(stockAdminDeps(fake))(ctx, &mcp.CallToolRequest{}, UpdateStockItemProvenanceInput{StockItemID: 50, SupplierPartID: dvgoutils.Ptr(41), PurchaseOrderID: dvgoutils.Ptr(121), DryRun: true})
+		_, out, err := updateStockItemProvenance(stockAdminDeps(fake))(ctx, &mcp.CallToolRequest{}, UpdateStockItemProvenanceInput{StockItemID: 50, SupplierPartID: dvgoutils.Ptr(41), DryRun: true})
 		require.NoError(t, err)
 		assert.Equal(t, StatusClarificationRequired, out.Status)
 		assert.Contains(t, out.Clarification.Reason, "supplier")

@@ -200,6 +200,7 @@ Before assigning a new story ID, inspect `git worktree list --porcelain`, search
 | [F-S117](#f-s117-guarded-notes-image-upload-embedding-and-removal) | Add scoped notes-image reads and guarded upload, HTML embedding, replacement/removal and render reuse. | Done |
 | [F-S118](#f-s118-upgrade-to-inventree-175--api-570) | Upgrade the tested InvenTree baseline to 1.7.5/API 570 without expanding MCP contracts. | Done |
 | [F-S119](#f-s119-upgrade-to-inventree-176--api-570) | Upgrade the tested InvenTree baseline to 1.7.6/API 570. | Done |
+| [F-S120](#f-s120-upgrade-to-inventree-177--api-570) | Upgrade to InvenTree 1.7.7/API 570 and align stock provenance with protected upstream fields. | Done |
 
 ## Milestone 0: Repository And Planning
 
@@ -2446,6 +2447,8 @@ Tasks:
 
 ### F-S53: Guarded Stock Provenance Correction
 
+F-S120 supersedes the purchase-order mutation scope for InvenTree 1.7.7 and later baselines.
+
 - Status: `Done`
 - Issue: [#134](https://github.com/davidvanlaatum/inventree-mcp/issues/134)
 - Depends on: F-S43, F-S45, F-S47
@@ -4089,3 +4092,20 @@ The API has no global reference check, atomic upload/content transaction or CAS.
 - Review: Senior Go Developer, Senior QA / Test Architect, Senior Product Manager and Senior Infosec Reviewer checked the workspace. Focused reruns confirmed the operator wording and validation limits. No unresolved actionable findings.
 - Residual risk: The MCP suite covers the API paths exposed by the server. Direct BOM substitute changes and custom exporter flows were reviewed in upstream source. Populated production database upgrades and browser-only flows are outside the disposable suite.
 - Dependency check: no Planned or Blocked task depends on F-S119.
+
+### F-S120: Upgrade To InvenTree 1.7.7 / API 570
+
+- Status: `Done`
+- Tracking: existing PR https://github.com/davidvanlaatum/inventree-mcp/pull/347.
+- Depends on: F-S119 (Done).
+- Scope: align the blocking image and runtime pins, retain API 570, and narrow F-S53's provenance correction to supplier part, purchase price, and currency. Keep the existing source purchase order in preflight and read-back, including the supplier-consistency check.
+- Source evidence: official 1.7.7 commit `49b7e8e7e005035307ce2aa4876d49f9483a3656` adds runtime guards to stock PATCH and retains API 570. See [schema provenance](api-schema.md) for release details.
+- Acceptance:
+  - [x] Align runtime and Docker pins, compatibility table, and baseline documentation.
+  - [x] Remove purchase-order replacement and clear inputs, retain supplier consistency and existing audit/confirmation safeguards, and update protected-field integration fixtures.
+  - [x] Pass the default local Docker race suite and compare package-level coverage.
+  - [x] Complete specialist review and address actionable findings.
+- Validation: full `go test -race -timeout=20m -covermode=atomic -coverprofile=<profile> ./...` passed against InvenTree 1.7.7/API 570, including the previously failing client and tool integration cases. Matched unit race coverage against base `e799e8f` was identical in 22 of 23 executable packages. Tools coverage moved from 85.651% to 85.649% because the removed purchase-order PATCH branches contained eight covered statements out of nine removed. Retained code coverage was unchanged. Vet, lint, module tidy, tool-manifest generation, schema SHA256, and staged diff checks passed. PR #347 records final-head CI.
+- Review: Go, QA, Product, and Infosec reviewers completed workspace reviews. Follow-up Go, QA, and Product reviews confirmed the stock creation response fixtures, rejection of retired inputs, supplier consistency checks, and compatibility guidance. No unresolved actionable findings.
+- Residual risk: disposable tests exercise the MCP API workflows. Populated production database upgrades, browser-only flows, and direct upstream user, importer, and plugin settings workflows are outside this suite.
+- Dependency check: no Planned or Blocked task depends on F-S120.

@@ -636,8 +636,7 @@ func TestMilestoneHappyPathToolsAgainstInvenTree(t *testing.T) {
 		_, metadataPlan, err := updateStockItemMetadata(fixture.deps())(ctx, &mcp.CallToolRequest{}, metadataInput)
 		r.NoError(err)
 		r.NotEmpty(metadataPlan.PlanHash)
-		_, err = fixture.client.UpdateStockItem(ctx, stock.PK, inventree.PatchFields{"quantity": inventree.Set(4.0)})
-		r.NoError(err)
+		r.NoError(fixture.client.CountStock(ctx, inventree.StockAdjustment{Items: []inventree.StockAdjustmentItem{{PK: stock.PK, Quantity: "4"}}, Notes: "Concurrent fixture count"}))
 		metadataInput.DryRun = false
 		metadataInput.Confirm = true
 		metadataInput.PlanHash = metadataPlan.PlanHash
@@ -744,15 +743,14 @@ func TestMilestoneHappyPathToolsAgainstInvenTree(t *testing.T) {
 		supplierPart := fixture.ensure(t, testenv.FixtureSupplierPart)
 		order := fixture.ensure(t, testenv.FixturePurchaseOrder)
 
-		stock, err := fixture.client.CreateStockItem(ctx, inventree.StockItemCreate{Part: part.ID, Location: location.ID, Quantity: 3})
-		r.NoError(err)
-		_, err = fixture.client.UpdateStockItem(ctx, stock.PK, inventree.PatchFields{
-			"supplier_part":           inventree.Set(supplierPart.ID),
-			"purchase_order":          inventree.Set(order.ID),
-			"purchase_price":          inventree.Set("1.25"),
-			"purchase_price_currency": inventree.Set("AUD"),
-		})
-		r.NoError(err)
+		var provenanceStock []inventree.StockItem
+		r.NoError(fixture.client.Post(ctx, "/api/stock/", map[string]any{
+			"part": part.ID, "location": location.ID, "quantity": 3,
+			"supplier_part": supplierPart.ID, "purchase_order": order.ID,
+			"purchase_price": "1.25", "purchase_price_currency": "AUD",
+		}, &provenanceStock))
+		r.Len(provenanceStock, 1)
+		stock := provenanceStock[0]
 
 		plannedInput := UpdateStockItemProvenanceInput{StockItemID: stock.PK, PurchasePrice: dvgoutils.Ptr("2.50"), DryRun: true}
 		_, plan, err := updateStockItemProvenance(fixture.deps())(ctx, &mcp.CallToolRequest{}, plannedInput)
@@ -764,8 +762,7 @@ func TestMilestoneHappyPathToolsAgainstInvenTree(t *testing.T) {
 		a.Equal(order.ID, *plan.Plan.Before.PurchaseOrderID)
 		a.Equal("AUD", plan.Plan.Before.PriceCurrency)
 
-		_, err = fixture.client.UpdateStockItem(ctx, stock.PK, inventree.PatchFields{"quantity": inventree.Set(4.0)})
-		r.NoError(err)
+		r.NoError(fixture.client.CountStock(ctx, inventree.StockAdjustment{Items: []inventree.StockAdjustmentItem{{PK: stock.PK, Quantity: "4"}}, Notes: "Concurrent fixture count"}))
 		plannedInput.DryRun = false
 		plannedInput.Confirm = true
 		plannedInput.PlanHash = plan.PlanHash
@@ -790,16 +787,17 @@ func TestMilestoneHappyPathToolsAgainstInvenTree(t *testing.T) {
 		r.NoError(err)
 		otherSupplier, err := fixture.client.CreateCompany(ctx, inventree.CompanyCreate{Name: otherSupplierName, Currency: "AUD", IsSupplier: true})
 		r.NoError(err)
-		otherOrder, err := fixture.client.CreatePurchaseOrder(ctx, inventree.PurchaseOrderCreate{Supplier: otherSupplier.PK})
+		otherSupplierPart, err := fixture.client.CreateSupplierPart(ctx, inventree.SupplierPartCreate{Part: part.ID, Supplier: otherSupplier.PK, SKU: otherSupplierName})
 		r.NoError(err)
-		_, mismatch, err := updateStockItemProvenance(fixture.deps())(ctx, &mcp.CallToolRequest{}, UpdateStockItemProvenanceInput{StockItemID: stock.PK, PurchaseOrderID: &otherOrder.PK, DryRun: true})
+		_, mismatch, err := updateStockItemProvenance(fixture.deps())(ctx, &mcp.CallToolRequest{}, UpdateStockItemProvenanceInput{StockItemID: stock.PK, SupplierPartID: &otherSupplierPart.PK, DryRun: true})
 		r.NoError(err)
 		a.Equal(StatusClarificationRequired, mismatch.Status)
+		r.NotNil(mismatch.Clarification)
 		a.Contains(mismatch.Clarification.Reason, "supplier")
 
 		trackingBefore, err := fixture.client.SearchStockAuditPage(ctx, inventree.StockAuditQuery{ItemID: stock.PK, Limit: 100})
 		r.NoError(err)
-		clearInput := UpdateStockItemProvenanceInput{StockItemID: stock.PK, ClearSupplierPart: true, ClearPurchaseOrder: true, ClearPurchasePrice: true, PurchasePriceCurrency: dvgoutils.Ptr("USD"), DryRun: true}
+		clearInput := UpdateStockItemProvenanceInput{StockItemID: stock.PK, ClearSupplierPart: true, ClearPurchasePrice: true, PurchasePriceCurrency: dvgoutils.Ptr("USD"), DryRun: true}
 		_, clearPlan, err := updateStockItemProvenance(fixture.deps())(ctx, &mcp.CallToolRequest{}, clearInput)
 		r.NoError(err)
 		clearInput.DryRun = false
@@ -809,7 +807,8 @@ func TestMilestoneHappyPathToolsAgainstInvenTree(t *testing.T) {
 		r.NoError(err)
 		a.Equal(StatusOK, cleared.Status)
 		a.Nil(cleared.Record.SupplierPart)
-		a.Nil(cleared.Record.PurchaseOrder)
+		r.NotNil(cleared.Record.PurchaseOrder)
+		a.Equal(order.ID, *cleared.Record.PurchaseOrder)
 		a.Nil(cleared.Record.PurchasePrice)
 		a.Equal("USD", cleared.Record.PurchasePriceCurrency)
 		trackingAfter, err := fixture.client.SearchStockAuditPage(ctx, inventree.StockAuditQuery{ItemID: stock.PK, Limit: 100})
@@ -832,7 +831,7 @@ func TestMilestoneHappyPathToolsAgainstInvenTree(t *testing.T) {
 		r.Len(appended, 1)
 		a.Equal(1, appended[0].Action)
 		a.Nil(appended[0].EventType, "plain PATCH is a field-change entry, not a named stock event")
-		for _, field := range []string{"supplier_part", "purchase_order", "purchase_price", "purchase_price_currency"} {
+		for _, field := range []string{"supplier_part", "purchase_price", "purchase_price_currency"} {
 			a.Contains(appended[0].Changes, field)
 		}
 		a.Equal([]any{"AUD", "USD"}, appended[0].Changes["purchase_price_currency"])
@@ -1491,10 +1490,12 @@ func TestMilestoneHappyPathToolsAgainstInvenTree(t *testing.T) {
 		// Dependency-blocked: a stock item assigned to this customer must
 		// refuse removal and issue no plan token, then allow removal once
 		// the dependency clears.
-		stockItem, err := fixture.client.CreateStockItem(ctx, inventree.StockItemCreate{Part: part.ID, Location: location.ID, Quantity: 1})
-		r.NoError(err)
-		_, err = fixture.client.UpdateStockItem(ctx, stockItem.PK, inventree.PatchFields{"customer": inventree.Set(created.PK)})
-		r.NoError(err)
+		var assignedStock []inventree.StockItem
+		r.NoError(fixture.client.Post(ctx, "/api/stock/", map[string]any{
+			"part": part.ID, "location": location.ID, "quantity": 1, "customer": created.PK,
+		}, &assignedStock))
+		r.Len(assignedStock, 1)
+		stockItem := assignedStock[0]
 
 		_, blockedPreview, err := removeCompanyCustomerRole(fixture.deps())(ctx, &mcp.CallToolRequest{}, RemoveCompanyCustomerRoleInput{CompanyID: created.PK})
 		r.NoError(err)
@@ -1502,8 +1503,10 @@ func TestMilestoneHappyPathToolsAgainstInvenTree(t *testing.T) {
 		a.Equal(1, blockedPreview.DependencyStockItems)
 		a.Empty(blockedPreview.PlanHash, "no plan token is issued while a dependency remains")
 
-		_, err = fixture.client.UpdateStockItem(ctx, stockItem.PK, inventree.PatchFields{"customer": inventree.Null()})
-		r.NoError(err)
+		r.NoError(fixture.client.Post(ctx, "/api/stock/return/", inventree.StockTransfer{
+			Items:    []inventree.StockAdjustmentItem{{PK: stockItem.PK, Quantity: "1"}},
+			Location: location.ID,
+		}, nil))
 
 		_, preview, err := removeCompanyCustomerRole(fixture.deps())(ctx, &mcp.CallToolRequest{}, RemoveCompanyCustomerRoleInput{CompanyID: created.PK})
 		r.NoError(err)
