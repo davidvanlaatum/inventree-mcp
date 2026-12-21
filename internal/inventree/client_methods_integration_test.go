@@ -753,16 +753,19 @@ func TestClientMethodsAgainstInvenTree(t *testing.T) {
 		r.NoError(err)
 		a.Zero(noSalesOrders.Count)
 
-		stockItem, err := fixture.client.CreateStockItem(ctx, inventree.StockItemCreate{Part: part.ID, Location: location.ID, Quantity: 1})
-		r.NoError(err)
-		r.NotZero(stockItem.PK)
-		_, err = fixture.client.UpdateStockItem(ctx, stockItem.PK, inventree.PatchFields{"customer": inventree.Set(customer.PK)})
-		r.NoError(err)
+		var assignedStock []inventree.StockItem
+		r.NoError(fixture.client.Post(ctx, "/api/stock/", map[string]any{
+			"part": part.ID, "location": location.ID, "quantity": 1, "customer": customer.PK,
+		}, &assignedStock))
+		r.Len(assignedStock, 1)
+		stockItem := assignedStock[0]
 		withStock, err := fixture.client.SearchStockItemsPage(ctx, inventree.StockItemQuery{Customer: customer.PK, Limit: 1})
 		r.NoError(err)
 		a.Equal(1, withStock.Count)
-		_, err = fixture.client.UpdateStockItem(ctx, stockItem.PK, inventree.PatchFields{"customer": inventree.Null()})
-		r.NoError(err)
+		r.NoError(fixture.client.Post(ctx, "/api/stock/return/", inventree.StockTransfer{
+			Items:    []inventree.StockAdjustmentItem{{PK: stockItem.PK, Quantity: "1"}},
+			Location: location.ID,
+		}, nil))
 		afterClear, err := fixture.client.SearchStockItemsPage(ctx, inventree.StockItemQuery{Customer: customer.PK, Limit: 1})
 		r.NoError(err)
 		a.Zero(afterClear.Count)
@@ -1166,11 +1169,15 @@ func TestClientMethodsAgainstInvenTree(t *testing.T) {
 		r.Len(withDefaultLocation.LocationPath, 1)
 		a.Equal(root.Name, withDefaultLocation.LocationPath[0].Name)
 
-		// A stock item with location explicitly cleared is the genuine
-		// null-location, empty-location_path state.
-		_, err = fixture.client.UpdateStockItem(ctx, defaulted.PK, inventree.PatchFields{"location": inventree.Null()})
+		// A part without a default location can hold locationless stock.
+		locationlessName, err := fixture.run.Name("locationless-part")
 		r.NoError(err)
-		noLocation, err := fixture.client.GetStockItemDetail(ctx, defaulted.PK)
+		locationlessPart, err := fixture.client.CreatePart(ctx, inventree.PartCreate{Name: locationlessName})
+		r.NoError(err)
+		var locationlessStock []inventree.StockItem
+		r.NoError(fixture.client.Post(ctx, "/api/stock/", map[string]any{"part": locationlessPart.PK, "quantity": 1}, &locationlessStock))
+		r.Len(locationlessStock, 1)
+		noLocation, err := fixture.client.GetStockItemDetail(ctx, locationlessStock[0].PK)
 		r.NoError(err)
 		a.Nil(noLocation.Location)
 		a.Empty(noLocation.LocationPath)

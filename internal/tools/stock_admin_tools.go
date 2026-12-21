@@ -183,7 +183,7 @@ func registerStockAdminTools(server *mcp.Server, deps Dependencies) {
 	addWriteTool(server, deps, UpdateStockLocationToolName, "Update stock location", "Updates ordinary stock-location metadata without changing hierarchy, structural, external, or owner state. Use assign_owner to replace or clear the location owner.", updateStockLocation(deps))
 	addWriteTool(server, deps, RestructureStockLocationToolName, "Restructure stock location", "Plans or confirms operational parent, structural, or external changes for one stock location.", restructureStockLocation(deps))
 	addWriteTool(server, deps, UpdateStockItemMetadataToolName, "Update stock item metadata", "Plans or confirms a constrained non-location stock metadata update.", updateStockItemMetadata(deps))
-	addWriteTool(server, deps, UpdateStockItemProvenanceToolName, "Update stock item provenance", "Plans or confirms a guarded supplier, purchase-order, and purchase-price provenance correction.", updateStockItemProvenance(deps))
+	addWriteTool(server, deps, UpdateStockItemProvenanceToolName, "Update stock item provenance", "Plans or confirms a guarded correction of supplier part, purchase price, or purchase currency. The existing purchase order is recorded in the plan and cannot be changed.", updateStockItemProvenance(deps))
 }
 
 func createStockLocation(deps Dependencies) mcp.ToolHandlerFor[CreateStockLocationInput, StockLocationMutationOutput] {
@@ -475,8 +475,6 @@ type UpdateStockItemProvenanceInput struct {
 	StockItemID                int     `json:"stock_item_id" jsonschema:"Existing stock-item primary key."`
 	SupplierPartID             *int    `json:"supplier_part_id,omitempty" jsonschema:"Replacement supplier-part primary key; omit to preserve it."`
 	ClearSupplierPart          bool    `json:"clear_supplier_part,omitempty" jsonschema:"Explicitly clear supplier_part."`
-	PurchaseOrderID            *int    `json:"purchase_order_id,omitempty" jsonschema:"Replacement purchase-order primary key; omit to preserve it."`
-	ClearPurchaseOrder         bool    `json:"clear_purchase_order,omitempty" jsonschema:"Explicitly clear purchase_order."`
 	PurchasePrice              *string `json:"purchase_price,omitempty" jsonschema:"Replacement purchase price as a decimal string."`
 	ClearPurchasePrice         bool    `json:"clear_purchase_price,omitempty" jsonschema:"Explicitly clear purchase_price."`
 	PurchasePriceCurrency      *string `json:"purchase_price_currency,omitempty" jsonschema:"Replacement ISO-like purchase currency code."`
@@ -594,7 +592,7 @@ func stockProvenanceReferences(ctx context.Context, client StockProvenanceClient
 }
 
 func stockProvenancePatch(ctx context.Context, client StockProvenanceClient, input UpdateStockItemProvenanceInput, before inventree.StockItem) (inventree.PatchFields, inventree.StockItem, error) {
-	if input.SupplierPartID != nil && input.ClearSupplierPart || input.PurchaseOrderID != nil && input.ClearPurchaseOrder || input.PurchasePrice != nil && input.ClearPurchasePrice || input.PurchasePriceCurrency != nil && input.ClearPurchasePriceCurrency {
+	if input.SupplierPartID != nil && input.ClearSupplierPart || input.PurchasePrice != nil && input.ClearPurchasePrice || input.PurchasePriceCurrency != nil && input.ClearPurchasePriceCurrency {
 		return nil, before, errors.New("replacement values conflict with their clear flags")
 	}
 	fields := inventree.PatchFields{}
@@ -613,18 +611,6 @@ func stockProvenancePatch(ctx context.Context, client StockProvenanceClient, inp
 	if input.ClearSupplierPart {
 		fields["supplier_part"] = inventree.Null()
 		after.SupplierPart = nil
-	}
-	if input.PurchaseOrderID != nil {
-		order, err := client.GetPurchaseOrderDetail(ctx, *input.PurchaseOrderID)
-		if err != nil || order.PK != *input.PurchaseOrderID {
-			return nil, before, errors.New("purchase_order_id could not be verified")
-		}
-		fields["purchase_order"] = inventree.Set(*input.PurchaseOrderID)
-		after.PurchaseOrder = input.PurchaseOrderID
-	}
-	if input.ClearPurchaseOrder {
-		fields["purchase_order"] = inventree.Null()
-		after.PurchaseOrder = nil
 	}
 	if after.SupplierPart != nil && after.PurchaseOrder != nil {
 		part, err := client.GetSupplierPartDetail(ctx, *after.SupplierPart)
