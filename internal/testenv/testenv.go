@@ -298,10 +298,12 @@ func Start(ctx context.Context, opts Options) (*Environment, CleanupFunc, error)
 		// The worker must see the same files for upstream housekeeping.
 		testcontainers.WithMounts(testcontainers.VolumeMount("", defaultMediaRoot)),
 		testcontainers.WithEnv(inventreeContainerEnv(dbHost, cacheHost, secretKey)),
+		// The release image already contains its dependencies. Migrate the fresh
+		// database directly so update cannot collect plugin assets before tables exist.
 		testcontainers.WithCmd(
 			"sh",
 			"-c",
-			"invoke update --skip-backup --no-frontend --skip-static && exec gunicorn -c ./gunicorn.conf.py InvenTree.wsgi -b ${INVENTREE_WEB_ADDR}:${INVENTREE_WEB_PORT} --chdir ${INVENTREE_BACKEND_DIR}/InvenTree",
+			"invoke migrate && exec gunicorn -c ./gunicorn.conf.py InvenTree.wsgi -b ${INVENTREE_WEB_ADDR}:${INVENTREE_WEB_PORT} --chdir ${INVENTREE_BACKEND_DIR}/InvenTree",
 		),
 		testcontainers.WithExposedPorts(defaultWebPort),
 		testcontainers.WithHostConfigModifier(loopbackPortBinding(defaultWebPort)),
@@ -616,10 +618,13 @@ func inventreeContainerEnv(dbHost string, cacheHost string, secretKey string) ma
 		"INVENTREE_CACHE_PORT":      "6379",
 		"INVENTREE_PLUGINS_ENABLED": "False",
 		"INVENTREE_AUTO_UPDATE":     "False",
-		"INVENTREE_ADMIN_USER":      defaultAdminUser,
-		"INVENTREE_ADMIN_EMAIL":     defaultAdminEmail,
-		"INVENTREE_ADMIN_PASSWORD":  defaultAdminPassword,
-		"INVENTREE_SECRET_KEY":      secretKey,
+		// The 1.8.0 container's config disables Basic authentication by default.
+		// The disposable stack uses it to bootstrap test users and API tokens.
+		"INVENTREE_AUTH_METHODS":   `{"basic":true}`,
+		"INVENTREE_ADMIN_USER":     defaultAdminUser,
+		"INVENTREE_ADMIN_EMAIL":    defaultAdminEmail,
+		"INVENTREE_ADMIN_PASSWORD": defaultAdminPassword,
+		"INVENTREE_SECRET_KEY":     secretKey,
 	}
 }
 

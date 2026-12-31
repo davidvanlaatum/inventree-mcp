@@ -1,8 +1,8 @@
 schema:
   path: docs/api-schema.yaml
-  sha256: 2437e90db2f73a5fbac9585eb683421ca8c8710711b65f57196536e9b1b875ae
+  sha256: 6b15902b7af0a00f5c1e6ee4a6612da6a5a8ffd2d93bb795d68d72ac62bf6393
   openapi: 3.0.3
-  api_version: "570"
+  api_version: "614"
 
 coverage_areas:
   - tags
@@ -711,17 +711,17 @@ endpoints:
     path: /api/stock/location-type/
     method: POST
     operation_id: stock_location_type_create
-    request_schema: '#/components/schemas/StockLocationType'
+    request_schema: '#/components/schemas/StockLocationTypeBrief'
     request_content_type: application/json
-    response_schema: '#/components/schemas/StockLocationType'
+    response_schema: '#/components/schemas/StockLocationTypeBrief'
   - id: update_stock_location_type
     area: stock
     path: /api/stock/location-type/{id}/
     method: PATCH
     operation_id: stock_location_type_partial_update
-    request_schema: '#/components/schemas/PatchedStockLocationType'
+    request_schema: '#/components/schemas/PatchedStockLocationTypeBrief'
     request_content_type: application/json
-    response_schema: '#/components/schemas/StockLocationType'
+    response_schema: '#/components/schemas/StockLocationTypeBrief'
   - id: delete_stock_location_type
     area: stock
     path: /api/stock/location-type/{id}/

@@ -1,7 +1,7 @@
 package inventree
 
 // StockLocationFieldClass records the approved handling for every field in
-// the pinned API 530 Location and StockLocationType serializers. These
+// the pinned Location and StockLocationType serializers. These
 // inventories are exhaustive so schema drift cannot silently widen exact
 // stock-location output or ordinary mutation inputs.
 type StockLocationFieldClass string
@@ -36,10 +36,12 @@ var StockLocationFieldInventory = map[string]StockLocationFieldClass{
 	"items":                StockLocationFieldExposed,
 	"sublocations":         StockLocationFieldExposed,
 	"owner":                StockLocationFieldExposed,
+	"effective_owner":      StockLocationFieldDeferred,
 	"icon":                 StockLocationFieldExposed,
 	"custom_icon":          StockLocationFieldExposed,
 	"structural":           StockLocationFieldExposed,
 	"external":             StockLocationFieldExposed,
+	"exclude_from_stock":   StockLocationFieldDeferred,
 	"location_type":        StockLocationFieldExposed,
 	"location_type_detail": StockLocationFieldExposed,
 	"tags":                 StockLocationFieldExposed,
@@ -47,12 +49,13 @@ var StockLocationFieldInventory = map[string]StockLocationFieldClass{
 }
 
 // StockLocationTypeFieldInventory classifies every pinned StockLocationType
-// serializer field. Every field is exposed; the type is a small reference
-// record with no deferred or nested content.
+// detail serializer field. Parameter values are outside the location type
+// tool contract.
 var StockLocationTypeFieldInventory = map[string]StockLocationFieldClass{
 	"pk":             StockLocationFieldExposed,
 	"name":           StockLocationFieldExposed,
 	"description":    StockLocationFieldExposed,
 	"icon":           StockLocationFieldExposed,
 	"location_count": StockLocationFieldExposed,
+	"parameters":     StockLocationFieldDeferred,
 }

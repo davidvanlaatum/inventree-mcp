@@ -1,7 +1,7 @@
 package inventree
 
 // SourcingPartFieldClass records the approved handling for every field in the
-// pinned API 560 SupplierPart and ManufacturerPart serializers. These
+// pinned SupplierPart and ManufacturerPart serializers. These
 // inventories are exhaustive so schema drift cannot silently widen exact
 // sourcing-link output or ordinary mutation inputs.
 type SourcingPartFieldClass string
@@ -22,6 +22,7 @@ var SupplierPartFieldInventory = map[string]SourcingPartFieldClass{
 	"in_stock":                 SourcingPartFieldExposed,
 	"on_order":                 SourcingPartFieldExposed,
 	"link":                     SourcingPartFieldExposed,
+	"lead_time_days":           SourcingPartFieldDeferred,
 	"active":                   SourcingPartFieldExposed,
 	"primary":                  SourcingPartFieldExposed,
 	"manufacturer_detail":      SourcingPartFieldSeparateLookup,
