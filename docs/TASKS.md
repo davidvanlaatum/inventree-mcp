@@ -201,6 +201,7 @@ Before assigning a new story ID, inspect `git worktree list --porcelain`, search
 | [F-S118](#f-s118-upgrade-to-inventree-175--api-570) | Upgrade the tested InvenTree baseline to 1.7.5/API 570 without expanding MCP contracts. | Done |
 | [F-S119](#f-s119-upgrade-to-inventree-176--api-570) | Upgrade the tested InvenTree baseline to 1.7.6/API 570. | Done |
 | [F-S120](#f-s120-upgrade-to-inventree-177--api-570) | Upgrade to InvenTree 1.7.7/API 570 and align stock provenance with protected upstream fields. | Done |
+| [F-S121](#f-s121-upgrade-to-inventree-180--api-614) | Upgrade to InvenTree 1.8.0/API 614 and verify existing MCP workflows. | Done |
 
 ## Milestone 0: Repository And Planning
 
@@ -4109,3 +4110,19 @@ The API has no global reference check, atomic upload/content transaction or CAS.
 - Review: Go, QA, Product, and Infosec reviewers completed workspace reviews. Follow-up Go, QA, and Product reviews confirmed the stock creation response fixtures, rejection of retired inputs, supplier consistency checks, and compatibility guidance. No unresolved actionable findings.
 - Residual risk: disposable tests exercise the MCP API workflows. Populated production database upgrades, browser-only flows, and direct upstream user, importer, and plugin settings workflows are outside this suite.
 - Dependency check: no Planned or Blocked task depends on F-S120.
+
+### F-S121: Upgrade To InvenTree 1.8.0 / API 614
+
+- Status: `Done`
+- Issue: [#352](https://github.com/davidvanlaatum/inventree-mcp/issues/352).
+- Depends on: F-S120 (Done).
+- Scope: upgrade the supported InvenTree baseline and reconcile compatibility changes in existing MCP workflows.
+- Source evidence: InvenTree 1.8.0 release commit `73d41627ae9707b3f8b2d139a9ae6bab2fc05d25` declares API 614. See [schema provenance](api-schema.md).
+- Acceptance:
+  - [x] Align runtime and Docker pins, official OpenAPI schema and manifest, and the README compatibility table.
+  - [x] Reconcile changes to existing MCP API workflows and document observable compatibility changes.
+  - [x] Pass the default Docker-backed race suite, compare per-package coverage, and complete specialist review.
+- Validation: `go test -race -timeout=20m -covermode=atomic -coverprofile=<profile> ./...` passed against InvenTree 1.8.0/API 614. The focused Docker stocktake test confirmed populated list and exact reads, replacing the old expected-500 assertion. Matched unit race coverage against base `ee9bb46` had identical covered and total statement counts in all 23 measured packages. Vet, lint, module tidy, tool-manifest generation, schema checksum, and diff checks passed.
+- Review: Go, QA, Product, and Infosec reviewers inspected the worktree and reviewed follow-up code and documentation. All actionable findings were addressed.
+- Residual risk: populated production database upgrades and browser-only workflows are outside the disposable suite. Entry-only stocktake generation can yield no task handle and the existing MCP path reports partial failure.
+- Dependency check: no Planned or Blocked task depends on F-S121.

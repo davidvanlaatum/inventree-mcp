@@ -813,7 +813,7 @@ func TestMilestoneHappyPathToolsAgainstInvenTree(t *testing.T) {
 		a.Equal("USD", cleared.Record.PurchasePriceCurrency)
 		trackingAfter, err := fixture.client.SearchStockAuditPage(ctx, inventree.StockAuditQuery{ItemID: stock.PK, Limit: 100})
 		r.NoError(err)
-		r.Len(trackingAfter.Results, len(trackingBefore.Results)+1, "API 570 records a new field-change entry for the provenance PATCH")
+		r.Len(trackingAfter.Results, len(trackingBefore.Results)+1, "InvenTree records a new field-change entry for the provenance PATCH")
 		beforeByID := map[int]inventree.StockAudit{}
 		for _, entry := range trackingBefore.Results {
 			beforeByID[entry.PK] = entry

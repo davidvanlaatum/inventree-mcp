@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: InvenTree API
-  version: '570'
+  version: '614'
   description: API for InvenTree - the intuitive open source inventory management
     system
   license:
@@ -75,6 +75,252 @@ paths:
               schema:
                 $ref: '#/components/schemas/ActionPluginError'
           description: No matching action found
+  /api/admin/api-calls/:
+    get:
+      operationId: admin_api_calls_list
+      description: |-
+        Recorded calls made by plugins to external APIs.
+
+        Records may contain sensitive data (request / response content),
+        so every action requires a staff user with the 'admin' role.
+      parameters:
+      - in: query
+        name: created_after
+        schema:
+          type: string
+          format: date-time
+        description: Created after
+      - in: query
+        name: created_before
+        schema:
+          type: string
+          format: date-time
+        description: Created before
+      - in: query
+        name: failed
+        schema:
+          type: boolean
+        description: Failed
+      - in: query
+        name: key
+        schema:
+          type: string
+      - name: limit
+        required: true
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: method
+        schema:
+          type: string
+      - name: offset
+        required: false
+        in: query
+        description: The initial index from which to return the results.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+          enum:
+          - created
+          - -created
+          - plugin
+          - -plugin
+          - key
+          - -key
+          - method
+          - -method
+          - status
+          - -status
+          - status_code
+          - -status_code
+          - duration_ms
+          - -duration_ms
+          - attempts
+          - -attempts
+      - in: query
+        name: plugin
+        schema:
+          type: string
+        description: Plugin
+      - name: search
+        required: false
+        in: query
+        description: 'A search term. Searched fields: error, key, plugin, url.'
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - api_error
+          - blocked
+          - config_error
+          - connection_error
+          - decode_error
+          - exception
+          - http_error
+          - success
+          - timeout
+        description: |-
+          Outcome of this call
+
+          * `success` - Success
+          * `http_error` - HTTP Error
+          * `api_error` - API Error
+          * `decode_error` - Decode Error
+          * `timeout` - Timeout
+          * `connection_error` - Connection Error
+          * `blocked` - Blocked
+          * `config_error` - Configuration Error
+          * `exception` - Exception
+      - in: query
+        name: status_code
+        schema:
+          type: integer
+      - in: query
+        name: user
+        schema:
+          type: integer
+      tags:
+      - admin
+      security:
+      - tokenAuth: []
+      - basicAuth: []
+      - cookieAuth: []
+      - oauth2:
+        - g:read
+        - a:staff
+        - r:view:admin
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedApiCallRecordList'
+          description: ''
+    delete:
+      operationId: admin_api_calls_bulk_destroy
+      description: |-
+        Perform a bulk delete operation.
+
+        Provide either a list of ids (via `items`) or a filter (via `filters`) to select the items to be deleted.
+
+        This action is performed attomically, so either all items will be deleted, or none will be deleted.
+      tags:
+      - admin
+      security:
+      - tokenAuth: []
+      - basicAuth: []
+      - cookieAuth: []
+      - oauth2:
+        - g:write
+        - a:staff
+        - r:delete:admin
+      responses:
+        '204':
+          description: No response body
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BulkRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BulkRequest'
+        required: true
+  /api/admin/api-calls/{id}/:
+    get:
+      operationId: admin_api_calls_retrieve
+      description: |-
+        Recorded calls made by plugins to external APIs.
+
+        Records may contain sensitive data (request / response content),
+        so every action requires a staff user with the 'admin' role.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this API Call.
+        required: true
+      tags:
+      - admin
+      security:
+      - tokenAuth: []
+      - basicAuth: []
+      - cookieAuth: []
+      - oauth2:
+        - g:read
+        - a:staff
+        - r:view:admin
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiCallRecordDetail'
+          description: ''
+    delete:
+      operationId: admin_api_calls_destroy
+      description: |-
+        Recorded calls made by plugins to external APIs.
+
+        Records may contain sensitive data (request / response content),
+        so every action requires a staff user with the 'admin' role.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this API Call.
+        required: true
+      tags:
+      - admin
+      security:
+      - tokenAuth: []
+      - basicAuth: []
+      - cookieAuth: []
+      - oauth2:
+        - g:write
+        - a:staff
+        - r:delete:admin
+      responses:
+        '204':
+          description: No response body
+  /api/admin/api-calls/summary/:
+    get:
+      operationId: admin_api_calls_summary_retrieve
+      description: Summary of the (filtered) recorded calls, e.g. ?plugin=<slug>.
+      tags:
+      - admin
+      security:
+      - tokenAuth: []
+      - basicAuth: []
+      - cookieAuth: []
+      - oauth2:
+        - g:read
+        - a:staff
+        - r:view:admin
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiCallSummary'
+          description: ''
   /api/admin/config/:
     get:
       operationId: admin_config_list
@@ -146,8 +392,6 @@ paths:
         schema:
           type: string
           enum:
-          - created
-          - -created
           - subject
           - -subject
           - to
@@ -317,6 +561,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
+        - a:staff
         - r:view:admin
       responses:
         '200':
@@ -347,6 +592,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
+        - a:staff
         - r:add:admin
       responses:
         '201':
@@ -373,6 +619,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
+        - a:staff
         - r:view:admin
       responses:
         '200':
@@ -410,6 +657,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
+        - a:staff
         - r:change:admin
       responses:
         '200':
@@ -446,6 +694,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
+        - a:staff
         - r:change:admin
       responses:
         '200':
@@ -474,6 +723,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
+        - a:staff
         - r:delete:admin
       responses:
         '204':
@@ -496,6 +746,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
+        - a:staff
         - r:add:admin
       responses:
         '200':
@@ -603,6 +854,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
+        - a:staff
         - r:view:admin
       responses:
         '200':
@@ -633,6 +885,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
+        - a:staff
         - r:add:admin
       responses:
         '201':
@@ -659,6 +912,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
+        - a:staff
         - r:view:admin
       responses:
         '200':
@@ -696,6 +950,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
+        - a:staff
         - r:change:admin
       responses:
         '200':
@@ -732,6 +987,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
+        - a:staff
         - r:change:admin
       responses:
         '200':
@@ -757,6 +1013,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
+        - a:staff
         - r:delete:admin
       responses:
         '204':
@@ -1121,7 +1378,7 @@ paths:
       - name: search
         required: false
         in: query
-        description: 'A search term. Searched fields: actor__username, object_repr.'
+        description: 'A search term. Searched fields: actor__username, notes, object_repr.'
         schema:
           type: string
       tags:
@@ -1181,7 +1438,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - g:read
+        - a:staff
       responses:
         '200':
           content:
@@ -1259,7 +1516,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - g:read
+        - a:staff
       responses:
         '200':
           content:
@@ -1281,7 +1538,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - g:write
+        - a:staff
       responses:
         '204':
           description: No response body
@@ -1321,7 +1578,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - g:read
+        - a:staff
       responses:
         '200':
           content:
@@ -1343,7 +1600,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - g:write
+        - a:staff
       responses:
         '204':
           description: No response body
@@ -1404,7 +1661,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - g:read
+        - a:staff
       responses:
         '200':
           content:
@@ -1845,6 +2102,11 @@ paths:
         schema:
           type: boolean
         description: Has Pricing
+      - in: query
+        name: has_substitutes
+        schema:
+          type: boolean
+        description: Has Substitutes
       - in: query
         name: inherited
         schema:
@@ -2328,7 +2590,6 @@ paths:
       - cookieAuth: []
       - oauth2:
         - r:change:bom
-        - r:change:build
       responses:
         '200':
           content:
@@ -2364,7 +2625,6 @@ paths:
       - cookieAuth: []
       - oauth2:
         - r:change:bom
-        - r:change:build
       responses:
         '200':
           content:
@@ -3014,7 +3274,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:build
+        - r:change:build
       responses:
         '201':
           content:
@@ -3054,7 +3314,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:build
+        - r:change:build
       responses:
         '200':
           content:
@@ -3090,7 +3350,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:build
+        - r:change:build
       responses:
         '201':
           content:
@@ -3128,7 +3388,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:build
+        - r:change:build
       responses:
         '200':
           content:
@@ -3168,7 +3428,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:build
+        - r:change:build
       responses:
         '200':
           content:
@@ -3245,7 +3505,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:build
+        - r:delete:build
       responses:
         '200':
           content:
@@ -3281,7 +3541,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:build
+        - r:change:build
       responses:
         '201':
           content:
@@ -3306,7 +3566,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:build
+        - r:change:build
       responses:
         '201':
           description: No response body
@@ -3327,7 +3587,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:build
+        - r:change:build
       responses:
         '201':
           description: No response body
@@ -3360,7 +3620,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:build
+        - r:change:build
       responses:
         '200':
           content:
@@ -3401,7 +3661,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:build
+        - r:change:build
       responses:
         '201':
           content:
@@ -3799,6 +4059,11 @@ paths:
         schema:
           type: boolean
         description: Consumed
+      - in: query
+        name: has_substitutes
+        schema:
+          type: boolean
+        description: Has Substitutes
       - name: limit
         required: true
         in: query
@@ -3884,6 +4149,13 @@ paths:
           bom_item__sub_part__description, bom_item__sub_part__name.'
         schema:
           type: string
+      - in: query
+        name: substitutes
+        schema:
+          type: boolean
+          default: false
+        description: Include substitute parts for the BOM item linked to this build
+          line.
       - in: query
         name: testable
         schema:
@@ -3983,6 +4255,13 @@ paths:
           default: false
         description: Include detailed information about the specific part being built
           or consumed in this build line.
+      - in: query
+        name: substitutes
+        schema:
+          type: boolean
+          default: false
+        description: Include substitute parts for the BOM item linked to this build
+          line.
       tags:
       - build
       security:
@@ -4949,6 +5228,8 @@ paths:
           - -in_stock
           - on_order
           - -on_order
+          - lead_time_days
+          - -lead_time_days
           - updated
           - -updated
       - in: query
@@ -5938,7 +6219,12 @@ paths:
   /api/currency/refresh/:
     post:
       operationId: currency_refresh_create
-      description: Performing a POST request will update currency exchange rates.
+      description: |-
+        Performing a POST request will update currency exchange rates.
+
+        The update may take some time, so it is offloaded to the background worker.
+        The response describes the background task, which can be monitored via the task API.
+        If the background worker is not running, the update is performed immediately.
       tags:
       - currency
       security:
@@ -5946,10 +6232,14 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - g:write
+        - a:staff
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskDetail'
+          description: ''
   /api/data-output/:
     get:
       operationId: data_output_list
@@ -6157,7 +6447,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - g:read
+        - a:staff
       responses:
         '200':
           content:
@@ -6180,7 +6470,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - g:write
+        - a:staff
       responses:
         '204':
           description: No response body
@@ -6214,7 +6504,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - g:read
+        - a:staff
       responses:
         '200':
           content:
@@ -6250,7 +6540,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - g:write
+        - a:staff
       responses:
         '200':
           content:
@@ -6286,7 +6576,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - g:write
+        - a:staff
       responses:
         '200':
           content:
@@ -6311,7 +6601,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - g:write
+        - a:staff
       responses:
         '204':
           description: No response body
@@ -6725,16 +7015,16 @@ paths:
         schema:
           type: string
           enum:
-          - column_label
-          - -column_label
-          - field_name
-          - -field_name
+          - column
+          - -column
+          - field
+          - -field
           - session
           - -session
       - name: search
         required: false
         in: query
-        description: 'A search term. Searched fields: column_label, field_name.'
+        description: 'A search term. Searched fields: column, field.'
         schema:
           type: string
       - in: query
@@ -7488,7 +7778,12 @@ paths:
   /api/importer/session/{id}/accept_rows/:
     post:
       operationId: importer_session_accept_rows_create
-      description: API endpoint to accept the rows for a DataImportSession.
+      description: |-
+        API endpoint to accept the rows for a DataImportSession.
+
+        The provided rows are validated, and then imported by the background worker.
+        The response is a DataOutput object, which can be used to monitor the
+        progress of the import task.
       parameters:
       - in: path
         name: id
@@ -7620,32 +7915,7 @@ paths:
         name: model_type
         schema:
           type: string
-          enum:
-          - build
-          - buildline
-          - company
-          - part
-          - purchaseorder
-          - returnorder
-          - salesorder
-          - salesordershipment
-          - stockitem
-          - stocklocation
-          - transferorder
-        description: |-
-          Model Type
-
-          * `build` - Build Order
-          * `buildline` - Build Order Line Item
-          * `company` - Company
-          * `purchaseorder` - Purchase Order
-          * `returnorder` - Return Order
-          * `salesorder` - Sales Order
-          * `salesordershipment` - Sales Order Shipment
-          * `transferorder` - Transfer Order
-          * `part` - Part
-          * `stockitem` - Stock Item
-          * `stocklocation` - Stock Location
+        description: Model Type
       - name: offset
         required: false
         in: query
@@ -11751,7 +12021,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:return_order
+        - r:change:return_order
       responses:
         '201':
           description: No response body
@@ -11772,7 +12042,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:return_order
+        - r:change:return_order
       responses:
         '201':
           description: No response body
@@ -11793,7 +12063,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:return_order
+        - r:change:return_order
       responses:
         '201':
           description: No response body
@@ -11814,7 +12084,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:return_order
+        - r:change:return_order
       responses:
         '201':
           description: No response body
@@ -11847,7 +12117,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:return_order
+        - r:change:return_order
       responses:
         '201':
           content:
@@ -13203,7 +13473,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:sales_order
+        - r:change:sales_order
       responses:
         '201':
           content:
@@ -13241,7 +13511,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:sales_order
+        - r:change:sales_order
       responses:
         '201':
           content:
@@ -13278,7 +13548,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:sales_order
+        - r:change:sales_order
       responses:
         '200':
           content:
@@ -13303,7 +13573,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:sales_order
+        - r:change:sales_order
       responses:
         '201':
           description: No response body
@@ -13335,7 +13605,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:sales_order
+        - r:change:sales_order
       responses:
         '201':
           content:
@@ -13360,7 +13630,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:sales_order
+        - r:change:sales_order
       responses:
         '201':
           description: No response body
@@ -13381,7 +13651,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:sales_order
+        - r:change:sales_order
       responses:
         '201':
           description: No response body
@@ -14660,7 +14930,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:transfer_order
+        - r:change:transfer_order
       responses:
         '201':
           content:
@@ -14698,7 +14968,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:transfer_order
+        - r:change:transfer_order
       responses:
         '201':
           content:
@@ -14723,7 +14993,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:transfer_order
+        - r:change:transfer_order
       responses:
         '201':
           description: No response body
@@ -14755,7 +15025,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:transfer_order
+        - r:change:transfer_order
       responses:
         '201':
           content:
@@ -14780,7 +15050,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:transfer_order
+        - r:change:transfer_order
       responses:
         '201':
           description: No response body
@@ -14801,7 +15071,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:transfer_order
+        - r:change:transfer_order
       responses:
         '201':
           description: No response body
@@ -15909,7 +16179,12 @@ paths:
   /api/part/{id}/bom-copy/:
     post:
       operationId: part_bom_copy_create
-      description: API endpoint for duplicating a BOM.
+      description: |-
+        API endpoint for duplicating a BOM.
+
+        Requires the 'bom.add' permission.
+        If existing BOM items are to be removed, 'bom.delete' is also required
+        (this is enforced by the serializer).
       parameters:
       - in: path
         name: id
@@ -15935,8 +16210,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:build
-        - r:add:part
+        - r:add:bom
       responses:
         '201':
           content:
@@ -16923,8 +17197,6 @@ paths:
           - -quantity
           - date
           - -date
-          - user
-          - -user
           - pk
           - -pk
       - in: query
@@ -17428,7 +17700,6 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:view:build
         - r:view:part
       responses:
         '200':
@@ -19443,32 +19714,7 @@ paths:
         name: model_type
         schema:
           type: string
-          enum:
-          - build
-          - buildline
-          - company
-          - part
-          - purchaseorder
-          - returnorder
-          - salesorder
-          - salesordershipment
-          - stockitem
-          - stocklocation
-          - transferorder
-        description: |-
-          Model Type
-
-          * `build` - Build Order
-          * `buildline` - Build Order Line Item
-          * `company` - Company
-          * `purchaseorder` - Purchase Order
-          * `returnorder` - Return Order
-          * `salesorder` - Sales Order
-          * `salesordershipment` - Sales Order Shipment
-          * `transferorder` - Transfer Order
-          * `part` - Part
-          * `stockitem` - Stock Item
-          * `stocklocation` - Stock Location
+        description: Model Type
       - name: offset
         required: false
         in: query
@@ -20157,8 +20403,6 @@ paths:
           - -pk
           - key
           - -key
-          - name
-          - -name
       - name: search
         required: false
         in: query
@@ -20316,8 +20560,6 @@ paths:
           - -pk
           - key
           - -key
-          - name
-          - -name
       - name: search
         required: false
         in: query
@@ -20537,6 +20779,11 @@ paths:
         schema:
           type: integer
       - in: query
+        name: consumed_by_detail
+        schema:
+          type: boolean
+          default: false
+      - in: query
         name: created_after
         schema:
           type: string
@@ -20557,6 +20804,11 @@ paths:
         schema:
           type: boolean
         description: Depleted
+      - in: query
+        name: exclude_from_stock
+        schema:
+          type: boolean
+        description: Exclude from Stock
       - in: query
         name: expired
         schema:
@@ -20594,6 +20846,11 @@ paths:
         schema:
           type: boolean
         description: Has installed items
+      - in: query
+        name: has_project_code
+        schema:
+          type: boolean
+        description: Has Project Code
       - in: query
         name: has_purchase_price
         schema:
@@ -20699,6 +20956,8 @@ paths:
           - -part__name
           - part__IPN
           - -part__IPN
+          - project_code
+          - -project_code
           - updated
           - -updated
           - purchase_price
@@ -20724,6 +20983,16 @@ paths:
           - MPN
           - -MPN
       - in: query
+        name: owned_by_me
+        schema:
+          type: boolean
+        description: Filter by stock owned by the current user (or their groups)
+      - in: query
+        name: owner
+        schema:
+          type: integer
+        description: Filter by owner (including owners inherited from the location)
+      - in: query
         name: parent
         schema:
           type: integer
@@ -20748,6 +21017,16 @@ paths:
           type: boolean
           default: false
       - in: query
+        name: project_code
+        schema:
+          type: integer
+        description: Project Code
+      - in: query
+        name: project_code_detail
+        schema:
+          type: boolean
+          default: true
+      - in: query
         name: purchase_order
         schema:
           type: integer
@@ -20764,9 +21043,9 @@ paths:
         required: false
         in: query
         description: 'A search term. Searched fields: batch, location__name, part__IPN,
-          part__description, part__name, serial, supplier_part__SKU, supplier_part__manufacturer_part__MPN,
-          supplier_part__manufacturer_part__manufacturer__name, supplier_part__supplier__name,
-          tags__name, tags__slug.'
+          part__description, part__name, project_code__code, serial, supplier_part__SKU,
+          supplier_part__manufacturer_part__MPN, supplier_part__manufacturer_part__manufacturer__name,
+          supplier_part__supplier__name, tags__name, tags__slug.'
         schema:
           type: string
       - in: query
@@ -21023,6 +21302,11 @@ paths:
       operationId: stock_retrieve
       description: API detail endpoint for a single StockItem instance.
       parameters:
+      - in: query
+        name: consumed_by_detail
+        schema:
+          type: boolean
+          default: false
       - in: path
         name: id
         schema:
@@ -21046,6 +21330,11 @@ paths:
         schema:
           type: boolean
           default: false
+      - in: query
+        name: project_code_detail
+        schema:
+          type: boolean
+          default: true
       - in: query
         name: supplier_part_detail
         schema:
@@ -21417,8 +21706,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:build
-        - r:add:stock
+        - r:change:stock
       responses:
         '201':
           content:
@@ -21449,8 +21737,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:build
-        - r:add:stock
+        - r:change:stock
       responses:
         '201':
           content:
@@ -21481,8 +21768,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:build
-        - r:add:stock
+        - r:change:stock
       responses:
         '201':
           content:
@@ -21513,8 +21799,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:build
-        - r:add:stock
+        - r:change:stock
       responses:
         '201':
           content:
@@ -21541,6 +21826,10 @@ paths:
         schema:
           type: number
         description: Filter by location depth
+      - in: query
+        name: exclude_from_stock
+        schema:
+          type: boolean
       - in: query
         name: external
         schema:
@@ -21589,6 +21878,16 @@ paths:
           - -tree_id
           - lft
           - -lft
+      - in: query
+        name: owned_by_me
+        schema:
+          type: boolean
+        description: Filter by locations owned by the current user (or their groups)
+      - in: query
+        name: owner
+        schema:
+          type: integer
+        description: Filter by owner (including owners inherited from parent locations)
       - in: query
         name: parent
         schema:
@@ -21775,6 +22074,12 @@ paths:
           - -location_count
           - icon
           - -icon
+      - in: query
+        name: parameters
+        schema:
+          type: boolean
+          default: false
+        description: Include parameters for each location type
       - name: search
         required: false
         in: query
@@ -21809,13 +22114,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/StockLocationType'
+              $ref: '#/components/schemas/StockLocationTypeBrief'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/StockLocationType'
+              $ref: '#/components/schemas/StockLocationTypeBrief'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/StockLocationType'
+              $ref: '#/components/schemas/StockLocationTypeBrief'
         required: true
       security:
       - tokenAuth: []
@@ -21828,7 +22133,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/StockLocationType'
+                $ref: '#/components/schemas/StockLocationTypeBrief'
           description: ''
   /api/stock/location-type/{id}/:
     get:
@@ -21846,6 +22151,12 @@ paths:
         schema:
           type: integer
         required: true
+      - in: query
+        name: parameters
+        schema:
+          type: boolean
+          default: false
+        description: Include parameters for each location type
       tags:
       - stock
       security:
@@ -21882,13 +22193,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/StockLocationType'
+              $ref: '#/components/schemas/StockLocationTypeBrief'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/StockLocationType'
+              $ref: '#/components/schemas/StockLocationTypeBrief'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/StockLocationType'
+              $ref: '#/components/schemas/StockLocationTypeBrief'
         required: true
       security:
       - tokenAuth: []
@@ -21901,7 +22212,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/StockLocationType'
+                $ref: '#/components/schemas/StockLocationTypeBrief'
           description: ''
     patch:
       operationId: stock_location_type_partial_update
@@ -21924,13 +22235,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PatchedStockLocationType'
+              $ref: '#/components/schemas/PatchedStockLocationTypeBrief'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/PatchedStockLocationType'
+              $ref: '#/components/schemas/PatchedStockLocationTypeBrief'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/PatchedStockLocationType'
+              $ref: '#/components/schemas/PatchedStockLocationTypeBrief'
       security:
       - tokenAuth: []
       - basicAuth: []
@@ -21942,7 +22253,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/StockLocationType'
+                $ref: '#/components/schemas/StockLocationTypeBrief'
           description: ''
     delete:
       operationId: stock_location_type_destroy
@@ -22135,8 +22446,8 @@ paths:
           - -level
           - name
           - -name
-          - subcategories
-          - -subcategories
+          - sublocations
+          - -sublocations
       - in: query
         name: parent
         schema:
@@ -22190,8 +22501,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:build
-        - r:add:stock
+        - r:change:stock
       responses:
         '201':
           content:
@@ -22222,8 +22532,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:build
-        - r:add:stock
+        - r:change:stock
       responses:
         '201':
           content:
@@ -22259,8 +22568,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:build
-        - r:add:stock
+        - r:change:stock
       responses:
         '201':
           content:
@@ -22615,8 +22923,7 @@ paths:
       - basicAuth: []
       - cookieAuth: []
       - oauth2:
-        - r:add:build
-        - r:add:stock
+        - r:change:stock
       responses:
         '201':
           content:
@@ -22772,6 +23079,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/HealthCheckStatus'
           description: InvenTree server health status
+  /api/system/messages/:
+    get:
+      operationId: system_messages_retrieve
+      description: Return system messages (most severe first).
+      tags:
+      - system
+      security:
+      - tokenAuth: []
+      - basicAuth: []
+      - cookieAuth: []
+      - oauth2:
+        - a:staff
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminMessageList'
+          description: System messages for staff users
   /api/tag/:
     get:
       operationId: tag_list
@@ -24730,6 +25056,9 @@ paths:
         in. For example, in case `ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION` is set to
         `False`, a 401 is returned when verifying as part of login/signup.
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       requestBody:
         $ref: '#/components/requestBodies/allauth.VerifyEmail'
       responses:
@@ -24764,6 +25093,9 @@ paths:
         Requests a new email verification code.
         Requires `ACCOUNT_EMAIL_VERIFICATION_SUPPORTS_RESEND = True`.
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       responses:
         '200':
           $ref: '#/components/responses/allauth.StatusOK'
@@ -24787,6 +25119,9 @@ paths:
         of 401 does not imply failure. It merely indicates that the phone number
         verification was successful, yet, the user is still not signed in.
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       requestBody:
         $ref: '#/components/requestBodies/allauth.VerifyPhone'
       responses:
@@ -24818,6 +25153,9 @@ paths:
         Requests a new phone number verification code.
         Requires `ACCOUNT_PHONE_VERIFICATION_SUPPORTS_RESEND = True`.
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       responses:
         '200':
           $ref: '#/components/responses/allauth.StatusOK'
@@ -24844,6 +25182,9 @@ paths:
         with ID `reauthenticate`, which allows for the user to input the
         password. This is the endpoint related towards that flow.
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       requestBody:
         $ref: '#/components/requestBodies/allauth.Reauthenticate'
       responses:
@@ -24858,7 +25199,104 @@ paths:
               examples:
                 invalid_email:
                   $ref: '#/components/examples/allauth.IncorrectPassword'
+        '403':
+          $ref: '#/components/responses/allauth.Forbidden'
       operationId: allauth_auth_reauthenticate_post
+  /api/auth/v1/auth/reauthenticate/code/request:
+    post:
+      tags:
+      - 'Authentication: Account'
+      summary: Request a reauthentication code
+      description: |
+        Send a reauthentication code to one of the verified email addresses or
+        the verified phone number listed on the `reauthenticate_by_code` flow.
+      parameters: []
+      security:
+      - SessionToken: []
+      - {}
+      requestBody:
+        $ref: '#/components/requestBodies/allauth.RequestReauthenticationCode'
+      responses:
+        '200':
+          $ref: '#/components/responses/allauth.StatusOK'
+        '400':
+          description: An input error occurred.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/allauth.ErrorResponse'
+        '401':
+          $ref: '#/components/responses/allauth.Authentication'
+        '403':
+          $ref: '#/components/responses/allauth.Forbidden'
+        '429':
+          $ref: '#/components/responses/allauth.TooManyRequests'
+      operationId: allauth_auth_reauthenticate_code_request_post
+  /api/auth/v1/auth/reauthenticate/code/confirm:
+    post:
+      tags:
+      - 'Authentication: Account'
+      summary: Confirm a reauthentication code
+      description: |
+        Complete the pending `reauthenticate_by_code` flow using the code sent
+        to the selected email address or phone number.
+      parameters: []
+      security:
+      - SessionToken: []
+      - {}
+      requestBody:
+        $ref: '#/components/requestBodies/allauth.ConfirmLoginCode'
+      responses:
+        '200':
+          $ref: '#/components/responses/allauth.AuthenticatedByCode'
+        '400':
+          description: An input error occurred.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/allauth.ErrorResponse'
+        '401':
+          $ref: '#/components/responses/allauth.Authentication'
+        '403':
+          $ref: '#/components/responses/allauth.Forbidden'
+        '409':
+          description: |
+            Conflict. The reauthentication by code flow is not pending.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/allauth.ConflictResponse'
+      operationId: allauth_auth_reauthenticate_code_confirm_post
+  /api/auth/v1/auth/reauthenticate/code/resend:
+    post:
+      tags:
+      - 'Authentication: Account'
+      summary: Resend a reauthentication code
+      description: |
+        Send a new code for the pending `reauthenticate_by_code` flow.
+        Requires `ACCOUNT_LOGIN_BY_CODE_SUPPORTS_RESEND` to be enabled.
+      parameters: []
+      security:
+      - SessionToken: []
+      - {}
+      responses:
+        '200':
+          $ref: '#/components/responses/allauth.StatusOK'
+        '401':
+          $ref: '#/components/responses/allauth.Authentication'
+        '403':
+          $ref: '#/components/responses/allauth.Forbidden'
+        '409':
+          description: |
+            Conflict. The reauthentication by code flow is not pending or can
+            no longer be resent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/allauth.ConflictResponse'
+        '429':
+          $ref: '#/components/responses/allauth.TooManyRequests'
+      operationId: allauth_auth_reauthenticate_code_resend_post
   /api/auth/v1/auth/password/request:
     post:
       summary: Request password
@@ -25001,6 +25439,9 @@ paths:
         app receives an access and/or ID token, it can hand over these tokens
         via this endpoint to authenticate on the server.
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       requestBody:
         $ref: '#/components/requestBodies/allauth.ProviderToken'
       responses:
@@ -25116,6 +25557,9 @@ paths:
         flows has ID `mfa_authenticate`, that indicates that the Two-Factor Authentication stage needs to
         be completed.
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       requestBody:
         $ref: '#/components/requestBodies/allauth.MFAAuthenticate'
       responses:
@@ -25147,6 +25591,9 @@ paths:
         authenticator code (e.g. TOTP or recovery code). This is the endpoint
         related towards that flow.
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       requestBody:
         $ref: '#/components/requestBodies/allauth.MFAAuthenticate'
       responses:
@@ -25161,6 +25608,8 @@ paths:
               examples:
                 invalid_code:
                   $ref: '#/components/examples/allauth.InvalidAuthenticatorCode'
+        '403':
+          $ref: '#/components/responses/allauth.Forbidden'
       operationId: allauth_auth_2fa_reauthenticate_post
   /api/auth/v1/auth/2fa/trust:
     post:
@@ -25172,7 +25621,9 @@ paths:
         `mfa_trust` flow activates after the user completes the MFA
         authentication flow, offering to skip MFA for this particular
         browser. This endpoint is used to complete the `mfa_trust` flow.
-      parameters: []
+      security:
+      - SessionToken: []
+      - {}
       requestBody:
         $ref: '#/components/requestBodies/allauth.MFATrust'
       responses:
@@ -25191,9 +25642,14 @@ paths:
       - 'Authentication: WebAuthn: Login'
       summary: Get WebAuthn credential request options for 2FA
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       description: |
         Returns the WebAuthn credential request options, that can be
-        processed using `parseRequestOptionsFromJSON()` on the frontend.
+        processed using `parseRequestOptionsFromJSON()` on the frontend. The
+        user verification requirement is controlled by
+        `MFA_WEBAUTHN_USER_VERIFICATION`.
       responses:
         '200':
           $ref: '#/components/responses/allauth.WebAuthnRequestOptionsResponse'
@@ -25203,6 +25659,9 @@ paths:
       - 'Authentication: WebAuthn: Login'
       summary: Perform 2FA using WebAuthn
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       description: |
         Perform Two-Factor Authentication using a WebAuthn credential.
       requestBody:
@@ -25223,18 +25682,28 @@ paths:
       - 'Authentication: WebAuthn: Login'
       summary: Get WebAuthn credential request options for reauthentication
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       description: |
         Returns the WebAuthn credential request options, that can be
-        processed using `parseRequestOptionsFromJSON()` on the frontend.
+        processed using `parseRequestOptionsFromJSON()` on the frontend. The
+        user verification requirement is controlled by
+        `MFA_WEBAUTHN_USER_VERIFICATION`.
       responses:
         '200':
           $ref: '#/components/responses/allauth.WebAuthnRequestOptionsResponse'
+        '403':
+          $ref: '#/components/responses/allauth.Forbidden'
       operationId: allauth_auth_webauthn_reauthenticate_get
     post:
       tags:
       - 'Authentication: WebAuthn: Login'
       summary: Reauthenticate using WebAuthn
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       description: |
         Reauthenticate the user using a WebAuthn credential.
       requestBody:
@@ -25248,6 +25717,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/allauth.ErrorResponse'
+        '403':
+          $ref: '#/components/responses/allauth.Forbidden'
       operationId: allauth_auth_webauthn_reauthenticate_post
   /api/auth/v1/auth/webauthn/login:
     get:
@@ -25255,9 +25726,13 @@ paths:
       - 'Authentication: WebAuthn: Login'
       summary: Get WebAuthn credential request options for login
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       description: |
         Returns the WebAuthn credential request options, that can be
         processed using `parseRequestOptionsFromJSON()` on the frontend.
+        Passkey login always requires user verification.
       responses:
         '200':
           $ref: '#/components/responses/allauth.WebAuthnRequestOptionsResponse'
@@ -25267,6 +25742,9 @@ paths:
       - 'Authentication: WebAuthn: Login'
       summary: Login using WebAuthn
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       description: |
         Login using a WebAuthn credential (Passkey). Both 200 and 401 can be
         expected after a successful request.  The 401 can, for example, occur
@@ -25300,6 +25778,9 @@ paths:
       - 'Authentication: WebAuthn: Signup'
       summary: Initiate the passkey signup flow
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       description: |
         You initiate the passkey signup flow by inputting (`POST`) the required properties (e.g. email)
         similar to the regular account signup, except that the `password` is to be left out.
@@ -25348,6 +25829,9 @@ paths:
       - 'Authentication: WebAuthn: Signup'
       summary: Get passkey credential request options
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       description: |
         Returns the WebAuthn credential request options, that can be
         processed using `parseRequestOptionsFromJSON()` on the frontend.
@@ -25367,6 +25851,9 @@ paths:
       - 'Authentication: WebAuthn: Signup'
       summary: Complete the passkey signup flow
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       description: |
         Complete the passkey signup flow by handing over the WebAuthn credential.
       requestBody:
@@ -25478,6 +25965,9 @@ paths:
         Requests a new login code.
         Requires `ACCOUNT_LOGIN_BY_CODE_SUPPORTS_RESEND = True`.
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       responses:
         '200':
           $ref: '#/components/responses/allauth.StatusOK'
@@ -25497,6 +25987,9 @@ paths:
       - 'Account: Providers'
       summary: List the connected third-party provider accounts
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       responses:
         '200':
           $ref: '#/components/responses/allauth.ProviderAccounts'
@@ -25512,6 +26005,9 @@ paths:
         would leave the account unusable. For example, if no password was
         set up yet.
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       requestBody:
         $ref: '#/components/requestBodies/allauth.ProviderAccount'
       responses:
@@ -25537,6 +26033,9 @@ paths:
       description: |
         Retrieves the list of email addresses of the account.
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       responses:
         '200':
           $ref: '#/components/responses/allauth.EmailAddresses'
@@ -25557,6 +26056,9 @@ paths:
 
         In all cases, an email verification mail will be sent containing a link or code that needs to be verified.
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       requestBody:
         $ref: '#/components/requestBodies/allauth.Email'
       responses:
@@ -25590,6 +26092,9 @@ paths:
         sending emails is rate limited, so when you send too many requests the
         email will not be sent.
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       requestBody:
         $ref: '#/components/requestBodies/allauth.Email'
       responses:
@@ -25620,6 +26125,9 @@ paths:
         Used to change primary email address to a different one. Note that only verified email addresses
         can be marked as primary.
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       requestBody:
         $ref: '#/components/requestBodies/allauth.MarkPrimaryEmail'
       responses:
@@ -25642,6 +26150,9 @@ paths:
       description: |
         Used to remove an email address.
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       requestBody:
         $ref: '#/components/requestBodies/allauth.Email'
       responses:
@@ -25666,6 +26177,9 @@ paths:
         Retrieves the phone number of the account, if any. Note that while the
         endpoint returns a list of phone numbers, at most one entry is returned.
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       responses:
         '200':
           $ref: '#/components/responses/allauth.PhoneNumbers'
@@ -25689,6 +26203,9 @@ paths:
         verification endpoint to confirm the change of the phone number by
         posting the verification code.
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       requestBody:
         $ref: '#/components/requestBodies/allauth.Phone'
       responses:
@@ -25720,6 +26237,9 @@ paths:
       - 'Account: 2FA'
       summary: List authenticators
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       responses:
         '200':
           $ref: '#/components/responses/allauth.Authenticators'
@@ -25736,6 +26256,9 @@ paths:
       description: |
         Retrieve the information about the current TOTP authenticator, if any.
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       responses:
         '404':
           $ref: '#/components/responses/allauth.TOTPAuthenticatorNotFound'
@@ -25753,6 +26276,9 @@ paths:
         application which was generated using the TOTP authenticator secret
         retrieved from the TOTP authenticator status endpoint.
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       requestBody:
         $ref: '#/components/requestBodies/allauth.SetupTOTP'
       responses:
@@ -25780,6 +26306,9 @@ paths:
         Deactivates TOTP authentication. If the user authentication is not
         sufficiently recent, a reauthentication flow (`401`) will is presented.
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       responses:
         '200':
           $ref: '#/components/responses/allauth.StatusOK'
@@ -25794,6 +26323,9 @@ paths:
       description: |
         List recovery codes.
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       responses:
         '200':
           $ref: '#/components/responses/allauth.RecoveryCodes'
@@ -25807,6 +26339,9 @@ paths:
       - 'Account: 2FA'
       summary: Regenerate recovery codes
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       responses:
         '400':
           description: An input error occurred.
@@ -25828,6 +26363,9 @@ paths:
         Get WebAuthn credential creation options
       parameters:
       - $ref: '#/components/parameters/allauth.PasswordLess'
+      security:
+      - SessionToken: []
+      - {}
       description: |
         Returns the WebAuthn credential creation options, that can be
         processed using `parseCreationOptionsFromJSON()` on the frontend.
@@ -25849,6 +26387,9 @@ paths:
         name of the authenticator representing that credential. You can obtain
         the credentials via the "List authenticators" endpoint.
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       requestBody:
         $ref: '#/components/requestBodies/allauth.UpdateWebAuthn'
       responses:
@@ -25863,6 +26404,9 @@ paths:
       summary: |
         Delete a WebAuthn credential
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       requestBody:
         $ref: '#/components/requestBodies/allauth.DeleteWebAuthn'
       responses:
@@ -25877,6 +26421,9 @@ paths:
       summary: |
         Add a WebAuthn credential
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       requestBody:
         $ref: '#/components/requestBodies/allauth.AddWebAuthnAuthenticator'
       responses:
@@ -25897,6 +26444,9 @@ paths:
         Retrieve information about the authentication status for the current
         session.
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       responses:
         '200':
           $ref: '#/components/responses/allauth.Authenticated'
@@ -25912,6 +26462,9 @@ paths:
       description: |
         Logs out the user from the current session.
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       responses:
         '401':
           $ref: '#/components/responses/allauth.Unauthenticated'
@@ -25948,6 +26501,9 @@ paths:
         signing up using a third-party provider do not have a password set. In
         that case, the current password is not required.
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       requestBody:
         $ref: '#/components/requestBodies/allauth.ChangePassword'
       responses:
@@ -25962,6 +26518,9 @@ paths:
       - Sessions
       summary: List sessions
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       responses:
         '200':
           $ref: '#/components/responses/allauth.Sessions'
@@ -25971,6 +26530,9 @@ paths:
       - Sessions
       summary: End one or more sessions
       parameters: []
+      security:
+      - SessionToken: []
+      - {}
       requestBody:
         $ref: '#/components/requestBodies/allauth.EndSessions'
       responses:
@@ -26149,6 +26711,9 @@ components:
             type: totp
           flows:
           - id: reauthenticate
+          - id: reauthenticate_by_code
+            recipients:
+            - email: email@domain.org
           - id: mfa_reauthenticate
         meta:
           is_authenticated: true
@@ -26287,7 +26852,7 @@ components:
       allowEmptyValue: true
       description: |
         When present (regardless of its value), enables passwordless sign-in via a WebAuthn credential (Passkey),
-        but may enforce additional multi-factor authentication (MFA) requirements. Omit the parameter to disable.
+        which requires PIN, biometric, or equivalent user verification. Omit the parameter to disable.
     allauth.PasswordResetKey:
       in: header
       name: X-Password-Reset-Key
@@ -26518,6 +27083,13 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/allauth.RequestPassword'
+    allauth.RequestReauthenticationCode:
+      description: Request a reauthentication code.
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/allauth.RequestReauthenticationCode'
     allauth.ResetPassword:
       content:
         application/json:
@@ -26824,6 +27396,9 @@ components:
                     type: totp
                   flows:
                   - id: reauthenticate
+                  - id: reauthenticate_by_code
+                    recipients:
+                    - email: email@domain.org
                   - id: mfa_reauthenticate
                 meta:
                   is_authenticated: true
@@ -27230,6 +27805,50 @@ components:
           maxLength: 100
       required:
       - pk
+    AdminMessage:
+      type: object
+      description: |-
+        Serializer for a (read-only) staff-facing system message.
+
+        Instances are common.admin_messages.AdminMessage dataclass objects.
+      properties:
+        key:
+          type: string
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        message:
+          type: string
+          readOnly: true
+        classifier:
+          allOf:
+          - $ref: '#/components/schemas/ClassifierEnum'
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+          nullable: true
+        plugin:
+          type: string
+          readOnly: true
+          nullable: true
+      required:
+      - classifier
+      - key
+      - message
+      - title
+    AdminMessageList:
+      type: object
+      description: Serializer for the staff-only system messages endpoint.
+      properties:
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminMessage'
+          readOnly: true
+      required:
+      - messages
     AlgorithmEnum:
       enum:
       - RS256
@@ -27289,6 +27908,226 @@ components:
       type: string
       enum:
       - webauthn
+    ApiCallRecord:
+      type: object
+      description: Serializer for a recorded API call (list view - without headers
+        and content).
+      properties:
+        pk:
+          type: string
+          format: uuid
+          readOnly: true
+          title: ID
+        plugin:
+          type: string
+          readOnly: true
+          description: Plugin which made this call
+        key:
+          type: string
+          readOnly: true
+          description: Label for this call, provided by the plugin
+        method:
+          type: string
+          readOnly: true
+        url:
+          type: string
+          readOnly: true
+          description: Request URL
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusBe7Enum'
+          readOnly: true
+          description: |-
+            Outcome of this call
+
+            * `success` - Success
+            * `http_error` - HTTP Error
+            * `api_error` - API Error
+            * `decode_error` - Decode Error
+            * `timeout` - Timeout
+            * `connection_error` - Connection Error
+            * `blocked` - Blocked
+            * `config_error` - Configuration Error
+            * `exception` - Exception
+        status_code:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: HTTP status code of the response
+        error:
+          type: string
+          readOnly: true
+        duration_ms:
+          type: integer
+          readOnly: true
+          title: Duration
+          description: Duration in milliseconds
+        attempts:
+          type: integer
+          readOnly: true
+          description: Number of requests sent
+        user:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: User whose request triggered this call
+        username:
+          type: string
+          readOnly: true
+          nullable: true
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - attempts
+      - created
+      - duration_ms
+      - error
+      - key
+      - method
+      - pk
+      - plugin
+      - status
+      - url
+    ApiCallRecordDetail:
+      type: object
+      description: Serializer for a recorded API call (detail view - including headers
+        and content).
+      properties:
+        pk:
+          type: string
+          format: uuid
+          readOnly: true
+          title: ID
+        plugin:
+          type: string
+          readOnly: true
+          description: Plugin which made this call
+        key:
+          type: string
+          readOnly: true
+          description: Label for this call, provided by the plugin
+        method:
+          type: string
+          readOnly: true
+        url:
+          type: string
+          readOnly: true
+          description: Request URL
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusBe7Enum'
+          readOnly: true
+          description: |-
+            Outcome of this call
+
+            * `success` - Success
+            * `http_error` - HTTP Error
+            * `api_error` - API Error
+            * `decode_error` - Decode Error
+            * `timeout` - Timeout
+            * `connection_error` - Connection Error
+            * `blocked` - Blocked
+            * `config_error` - Configuration Error
+            * `exception` - Exception
+        status_code:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: HTTP status code of the response
+        error:
+          type: string
+          readOnly: true
+        duration_ms:
+          type: integer
+          readOnly: true
+          title: Duration
+          description: Duration in milliseconds
+        attempts:
+          type: integer
+          readOnly: true
+          description: Number of requests sent
+        user:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: User whose request triggered this call
+        username:
+          type: string
+          readOnly: true
+          nullable: true
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        request_headers:
+          readOnly: true
+        request_body:
+          type: string
+          readOnly: true
+        response_headers:
+          readOnly: true
+        response_body:
+          type: string
+          readOnly: true
+        content_type:
+          type: string
+          readOnly: true
+      required:
+      - attempts
+      - content_type
+      - created
+      - duration_ms
+      - error
+      - key
+      - method
+      - pk
+      - plugin
+      - request_body
+      - request_headers
+      - response_body
+      - response_headers
+      - status
+      - url
+    ApiCallSummary:
+      type: object
+      description: Summary of recorded API calls (e.g. for a single plugin).
+      properties:
+        total:
+          type: integer
+          readOnly: true
+        failed:
+          type: integer
+          readOnly: true
+        recent_total:
+          type: integer
+          readOnly: true
+          description: Calls in the last 24 hours
+        recent_failed:
+          type: integer
+          readOnly: true
+          description: Failed calls in the last 24 hours
+        last_call:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        last_success:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        last_failure:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - failed
+      - recent_failed
+      - recent_total
+      - total
     ApiToken:
       type: object
       description: Serializer for the ApiToken model.
@@ -27370,6 +28209,10 @@ components:
           readOnly: true
           nullable: true
           description: As entered by the user or action during revocation
+        warning:
+          type: string
+          readOnly: true
+          nullable: true
       required:
       - active
       - created
@@ -27504,6 +28347,10 @@ components:
           type: string
           nullable: true
           description: Related model (for FK fields)
+        status_class:
+          type: string
+          nullable: true
+          description: Status code class name (for status fields)
         operation:
           type: string
           nullable: true
@@ -27525,11 +28372,13 @@ components:
       - value
       - fk
       - m2m
+      - status
       type: string
       description: |-
         * `value` - value
         * `fk` - fk
         * `m2m` - m2m
+        * `status` - status
     AuditLogEntry:
       type: object
       description: Serializer for the AuditLogEntry model (read-only).
@@ -27580,6 +28429,9 @@ components:
         deltas:
           nullable: true
           readOnly: true
+        context:
+          nullable: true
+          readOnly: true
         model_type:
           type: string
           readOnly: true
@@ -27609,6 +28461,7 @@ components:
           items:
             $ref: '#/components/schemas/AuditChangeDetail'
           readOnly: true
+          nullable: true
           title: Change Details
         cid:
           type: string
@@ -27631,7 +28484,6 @@ components:
       - action
       - action_label
       - changes
-      - changes_detail
       - model_label
       - model_type
       - object_pk
@@ -27835,7 +28687,9 @@ components:
           nullable: true
           description: Sales order shipment to allocate items against
         quantity:
-          type: integer
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,5})?$
           description: Quantity to allocate
       required:
       - barcode
@@ -28279,7 +29133,7 @@ components:
           description: Scheduled start date for this build order
         status:
           allOf:
-          - $ref: '#/components/schemas/BuildStatusEnum'
+          - $ref: '#/components/schemas/StatusC2fEnum'
           readOnly: true
           title: Build Status
           description: |-
@@ -28418,8 +29272,10 @@ components:
       - stock_item
     BuildAutoAllocation:
       type: object
-      description: DRF serializer for auto allocating stock items against a build
-        order.
+      description: |-
+        DRF serializer for auto allocating stock items against a build order.
+
+        Extends the common allocation options (BuildAllocationOptionsSerializer).
       properties:
         location:
           type: integer
@@ -28445,16 +29301,6 @@ components:
           type: boolean
           default: false
           description: Allocate optional BOM items to build order
-        item_type:
-          allOf:
-          - $ref: '#/components/schemas/ItemTypeEnum'
-          default: untracked
-          description: |-
-            Select item type to auto-allocate
-
-            * `all` - All Items
-            * `untracked` - Untracked Items
-            * `tracked` - Tracked Items
         stock_sort_by:
           allOf:
           - $ref: '#/components/schemas/StockSortByEnum'
@@ -28468,6 +29314,16 @@ components:
             * `quantity` - Smallest quantity first
             * `-quantity` - Largest quantity first
             * `expiry_date` - Soonest expiry date first
+        item_type:
+          allOf:
+          - $ref: '#/components/schemas/ItemTypeEnum'
+          default: untracked
+          description: |-
+            Select item type to auto-allocate
+
+            * `all` - All Items
+            * `untracked` - Untracked Items
+            * `tracked` - Tracked Items
         build_lines:
           type: array
           items:
@@ -28475,6 +29331,64 @@ components:
             title: Build Lines
           description: Limit allocation to these build lines (leave blank to allocate
             all lines)
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,5})?$
+          nullable: true
+          title: Build Quantity
+          description: Allocate stock for this number of additional build outputs
+            (leave blank to fully allocate)
+    BuildBrief:
+      type: object
+      description: Serialize build identity and status for related-object detail fields.
+      properties:
+        pk:
+          type: integer
+          readOnly: true
+          title: ID
+        reference:
+          type: string
+          readOnly: true
+          description: Build Order Reference
+        title:
+          type: string
+          readOnly: true
+          title: Description
+          description: Brief description of the build (optional)
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusC2fEnum'
+          readOnly: true
+          title: Build Status
+          description: |-
+            Build status code
+
+            * `10` - Pending
+            * `20` - Production
+            * `25` - On Hold
+            * `30` - Cancelled
+            * `40` - Complete
+        status_custom_key:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Custom status key
+          description: |-
+            Additional status information for this item
+
+            * `10` - Pending
+            * `20` - Production
+            * `25` - On Hold
+            * `30` - Cancelled
+            * `40` - Complete
+
+            Additional custom status keys may be retrieved from the corresponding 'status_retrieve' call.
+      required:
+      - pk
+      - reference
+      - status
+      - title
     BuildCancel:
       type: object
       description: Cancel an active BuildOrder.
@@ -28674,6 +29588,7 @@ components:
         consumed:
           type: number
           format: double
+          readOnly: true
         allocations:
           type: array
           items:
@@ -28739,6 +29654,12 @@ components:
           type: number
           format: double
           readOnly: true
+        substitutes:
+          type: array
+          items:
+            $ref: '#/components/schemas/BomItemSubstitute'
+          readOnly: true
+          nullable: true
         bom_item_detail:
           allOf:
           - $ref: '#/components/schemas/BomItem'
@@ -28804,6 +29725,55 @@ components:
           title: Build Output
       required:
       - output
+    BuildOutputAllocationOptions:
+      type: object
+      description: |-
+        Allocation options used when auto-allocating stock on build output completion.
+
+        Extends the common allocation options with the ability to over-allocate stock.
+      properties:
+        location:
+          type: integer
+          nullable: true
+          title: Source Location
+          description: Stock location where parts are to be sourced (leave blank to
+            take from any location)
+        exclude_location:
+          type: integer
+          nullable: true
+          description: Exclude stock items from this selected location
+        interchangeable:
+          type: boolean
+          default: false
+          title: Interchangeable Stock
+          description: Stock items in multiple locations can be used interchangeably
+        substitutes:
+          type: boolean
+          default: true
+          title: Substitute Stock
+          description: Allow allocation of substitute parts
+        optional_items:
+          type: boolean
+          default: false
+          description: Allocate optional BOM items to build order
+        stock_sort_by:
+          allOf:
+          - $ref: '#/components/schemas/StockSortByEnum'
+          default: updated
+          title: Stock Priority
+          description: |-
+            Preferred order in which matching stock items are consumed
+
+            * `updated` - Oldest stock first (FIFO)
+            * `-updated` - Newest stock first (LIFO)
+            * `quantity` - Smallest quantity first
+            * `-quantity` - Largest quantity first
+            * `expiry_date` - Soonest expiry date first
+        allow_over_allocation:
+          type: boolean
+          default: false
+          description: Allocate stock for the completed quantity, even if this exceeds
+            the required quantity for the build order
     BuildOutputComplete:
       type: object
       description: DRF serializer for completing one or more build outputs.
@@ -28849,6 +29819,19 @@ components:
         notes:
           type: string
           maxLength: 512
+        auto_allocate_stock:
+          type: boolean
+          default: false
+          description: 'Automatically allocate untracked stock to this build for the
+            completed quantity. Warning: this allocates additional stock, and may
+            result in over-allocation if stock has already been allocated for these
+            outputs'
+        allocation_options:
+          allOf:
+          - $ref: '#/components/schemas/BuildOutputAllocationOptions'
+          nullable: true
+          description: Options for auto-allocating stock (only used if 'auto_allocate_stock'
+            is set)
       required:
       - location
       - outputs
@@ -28933,20 +29916,6 @@ components:
       - location
       - notes
       - outputs
-    BuildStatusEnum:
-      enum:
-      - 10
-      - 20
-      - 25
-      - 30
-      - 40
-      type: integer
-      description: |-
-        * `10` - Pending
-        * `20` - Production
-        * `25` - On Hold
-        * `30` - Cancelled
-        * `40` - Complete
     BuildUnallocation:
       type: object
       description: |-
@@ -29109,9 +30078,9 @@ components:
           maxLength: 250
         pathstring:
           type: string
+          readOnly: true
           title: Path
           description: Path
-          maxLength: 250
         parent:
           type: integer
           nullable: true
@@ -29135,9 +30104,22 @@ components:
       required:
       - level
       - name
+      - pathstring
       - pk
       - subcategories
       - tree_id
+    ClassifierEnum:
+      enum:
+      - error
+      - warning
+      - info
+      - success
+      type: string
+      description: |-
+        * `error` - error
+        * `warning` - warning
+        * `info` - info
+        * `success` - success
     ClientTypeEnum:
       enum:
       - confidential
@@ -29440,9 +30422,28 @@ components:
           type: boolean
           description: Return True if the model is a plugin model.
           readOnly: true
+        features:
+          type: array
+          items:
+            type: string
+          description: Return the list of generic features supported by this model
+            type.
+          readOnly: true
+        role:
+          type: string
+          nullable: true
+          description: Return the feature-toggled role which owns this model, if any.
+          readOnly: true
+        feature_setting:
+          type: string
+          nullable: true
+          description: Return the global setting which switches this model's module
+            on/off.
+          readOnly: true
       required:
       - app_label
       - app_labeled_name
+      - features
       - is_plugin
       - model
       - pk
@@ -29930,11 +30931,12 @@ components:
           maxLength: 100
         pathstring:
           type: string
+          readOnly: true
           title: Path
           description: Path
-          maxLength: 250
       required:
       - name
+      - pathstring
       - pk
     DirectionEnum:
       enum:
@@ -30504,6 +31506,10 @@ components:
           description: Indicates if the setting is overridden by an environment variable
           readOnly: true
           title: Override
+        protected:
+          type: boolean
+          readOnly: true
+          description: Indicates if the value of this setting is hidden
         confirm:
           type: boolean
           readOnly: true
@@ -30527,6 +31533,7 @@ components:
       - model_filters
       - name
       - pk
+      - protected
       - read_only
       - typ
       - type
@@ -30641,6 +31648,7 @@ components:
       - provider_signup
       - provider_token
       - reauthenticate
+      - reauthenticate_by_code
       - signup
       - verify_email
       - verify_phone
@@ -30772,6 +31780,29 @@ components:
         default_locale:
           type: string
           readOnly: true
+        default_regional_locale:
+          type: string
+          readOnly: true
+        regional_locale_info:
+          type: object
+          description: Return calendar conventions for the default regional locale.
+          properties:
+            code:
+              type: string
+            first_day:
+              type: integer
+            weekend_days:
+              type: array
+              items:
+                type: integer
+            minimal_days:
+              type: integer
+          required:
+          - code
+          - first_day
+          - minimal_days
+          - weekend_days
+          readOnly: true
         customize:
           allOf:
           - $ref: '#/components/schemas/Customize'
@@ -30808,6 +31839,7 @@ components:
       - database
       - debug_mode
       - default_locale
+      - default_regional_locale
       - django_admin
       - docker_mode
       - email_configured
@@ -30816,6 +31848,7 @@ components:
       - platform
       - plugins_enabled
       - plugins_install_disabled
+      - regional_locale_info
       - server
       - settings
       - system_health
@@ -30903,6 +31936,10 @@ components:
           type: integer
           readOnly: true
           description: Number of parameters associated with this instance
+        locked:
+          type: boolean
+          readOnly: true
+          nullable: true
       required:
       - attachment_count
       - note_count
@@ -31117,6 +32154,12 @@ components:
           type: integer
           nullable: true
           description: Select Owner
+        effective_owner:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: Owner of this location, or the owner inherited from a parent
+            location
         icon:
           type: string
           readOnly: true
@@ -31133,13 +32176,17 @@ components:
         external:
           type: boolean
           description: This is an external stock location
+        exclude_from_stock:
+          type: boolean
+          description: If checked, stock items in this location will not be counted
+            in available stock
         location_type:
           type: integer
           nullable: true
           description: Stock location type of this location
         location_type_detail:
           allOf:
-          - $ref: '#/components/schemas/StockLocationType'
+          - $ref: '#/components/schemas/StockLocationTypeBrief'
           readOnly: true
           nullable: true
         tags:
@@ -31175,11 +32222,12 @@ components:
           maxLength: 100
         pathstring:
           type: string
+          readOnly: true
           title: Path
           description: Path
-          maxLength: 250
       required:
       - name
+      - pathstring
       - pk
     LocationTree:
       type: object
@@ -31199,9 +32247,9 @@ components:
           maxLength: 250
         pathstring:
           type: string
+          readOnly: true
           title: Path
           description: Path
-          maxLength: 250
         parent:
           type: integer
           nullable: true
@@ -31229,6 +32277,7 @@ components:
       - icon
       - level
       - name
+      - pathstring
       - pk
       - sublocations
       - tree_id
@@ -31549,6 +32598,10 @@ components:
         required:
           type: boolean
           readOnly: true
+        protected:
+          type: boolean
+          readOnly: true
+          description: Indicates if the value of this setting is hidden
         confirm:
           type: boolean
           readOnly: true
@@ -31577,6 +32630,7 @@ components:
       - model_filters
       - name
       - pk
+      - protected
       - required
       - typ
       - type
@@ -31669,8 +32723,8 @@ components:
             maxLength: 0
         barcode_hash:
           type: string
+          readOnly: true
           description: Unique hash of barcode data
-          maxLength: 128
         tags:
           type: array
           items:
@@ -31682,6 +32736,7 @@ components:
           readOnly: true
           nullable: true
       required:
+      - barcode_hash
       - manufacturer
       - part
       - pk
@@ -31716,6 +32771,7 @@ components:
           title: ID
         username:
           type: string
+          readOnly: true
           description: Username
         first_name:
           type: string
@@ -31724,12 +32780,10 @@ components:
           type: string
           description: Last name of the user
         email:
+          type: string
+          format: email
+          readOnly: true
           description: Email address of the user
-          oneOf:
-          - type: string
-            format: email
-          - type: string
-            maxLength: 0
         groups:
           type: array
           items:
@@ -31793,7 +32847,7 @@ components:
         metadata: {}
       required:
       - metadata
-    ModelTypeD42Enum:
+    ModelType522Enum:
       enum:
       - build.build
       - company.company
@@ -31807,6 +32861,7 @@ components:
       - part.part
       - part.partcategory
       - stock.stocklocation
+      - stock.stocklocationtype
       type: string
       description: |-
         * `build.build` - Build Order
@@ -31821,6 +32876,7 @@ components:
         * `part.part` - Part
         * `part.partcategory` - Part Category
         * `stock.stocklocation` - Stock Location
+        * `stock.stocklocationtype` - Stock Location type
     NameEnum:
       enum:
       - admin
@@ -32198,6 +33254,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Address'
+    PaginatedApiCallRecordList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiCallRecord'
     PaginatedApiTokenList:
       type: object
       required:
@@ -34096,9 +35175,7 @@ components:
           type: integer
           description: Parameter template
         model_type:
-          allOf:
-          - $ref: '#/components/schemas/ModelTypeD42Enum'
-          default: ''
+          $ref: '#/components/schemas/ModelType522Enum'
         model_id:
           type: integer
           maximum: 9223372036854775807
@@ -34142,6 +35219,7 @@ components:
       required:
       - data
       - model_id
+      - model_type
       - pk
       - template
       - template_detail
@@ -34169,7 +35247,7 @@ components:
           nullable: true
           default: ''
           oneOf:
-          - $ref: '#/components/schemas/ModelTypeD42Enum'
+          - $ref: '#/components/schemas/ModelType522Enum'
           - $ref: '#/components/schemas/BlankEnum'
           - $ref: '#/components/schemas/NullEnum'
         checkbox:
@@ -34860,6 +35938,7 @@ components:
           description: Override calculated value for minimum price
         override_min_currency:
           type: string
+          title: Minimum price currency
           description: |-
             Select currency from available options
 
@@ -34873,7 +35952,6 @@ components:
             * `USD` - USD - US Dollar
 
             Other valid currencies may be found in the 'CURRENCY_CODES' global setting.
-          title: Minimum price currency
         override_max:
           type: string
           format: decimal
@@ -34883,6 +35961,7 @@ components:
           description: Override calculated value for maximum price
         override_max_currency:
           type: string
+          title: Maximum price currency
           description: |-
             Select currency from available options
 
@@ -34896,7 +35975,6 @@ components:
             * `USD` - USD - US Dollar
 
             Other valid currencies may be found in the 'CURRENCY_CODES' global setting.
-          title: Maximum price currency
         overall_min:
           type: string
           format: decimal
@@ -35702,7 +36780,7 @@ components:
           description: Scheduled start date for this build order
         status:
           allOf:
-          - $ref: '#/components/schemas/BuildStatusEnum'
+          - $ref: '#/components/schemas/StatusC2fEnum'
           readOnly: true
           title: Build Status
           description: |-
@@ -35882,6 +36960,7 @@ components:
         consumed:
           type: number
           format: double
+          readOnly: true
         allocations:
           type: array
           items:
@@ -35947,6 +37026,12 @@ components:
           type: number
           format: double
           readOnly: true
+        substitutes:
+          type: array
+          items:
+            $ref: '#/components/schemas/BomItemSubstitute'
+          readOnly: true
+          nullable: true
         bom_item_detail:
           allOf:
           - $ref: '#/components/schemas/BomItem'
@@ -36567,6 +37652,10 @@ components:
           description: Indicates if the setting is overridden by an environment variable
           readOnly: true
           title: Override
+        protected:
+          type: boolean
+          readOnly: true
+          description: Indicates if the value of this setting is hidden
         confirm:
           type: boolean
           readOnly: true
@@ -36726,6 +37815,12 @@ components:
           type: integer
           nullable: true
           description: Select Owner
+        effective_owner:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: Owner of this location, or the owner inherited from a parent
+            location
         icon:
           type: string
           readOnly: true
@@ -36742,13 +37837,17 @@ components:
         external:
           type: boolean
           description: This is an external stock location
+        exclude_from_stock:
+          type: boolean
+          description: If checked, stock items in this location will not be counted
+            in available stock
         location_type:
           type: integer
           nullable: true
           description: Stock location type of this location
         location_type_detail:
           allOf:
-          - $ref: '#/components/schemas/StockLocationType'
+          - $ref: '#/components/schemas/StockLocationTypeBrief'
           readOnly: true
           nullable: true
         tags:
@@ -36871,6 +37970,10 @@ components:
         required:
           type: boolean
           readOnly: true
+        protected:
+          type: boolean
+          readOnly: true
+          description: Indicates if the value of this setting is hidden
         confirm:
           type: boolean
           readOnly: true
@@ -36943,8 +38046,8 @@ components:
             maxLength: 0
         barcode_hash:
           type: string
+          readOnly: true
           description: Unique hash of barcode data
-          maxLength: 128
         tags:
           type: array
           items:
@@ -36965,6 +38068,7 @@ components:
           title: ID
         username:
           type: string
+          readOnly: true
           description: Username
         first_name:
           type: string
@@ -36973,12 +38077,10 @@ components:
           type: string
           description: Last name of the user
         email:
+          type: string
+          format: email
+          readOnly: true
           description: Email address of the user
-          oneOf:
-          - type: string
-            format: email
-          - type: string
-            maxLength: 0
         groups:
           type: array
           items:
@@ -37210,9 +38312,7 @@ components:
           type: integer
           description: Parameter template
         model_type:
-          allOf:
-          - $ref: '#/components/schemas/ModelTypeD42Enum'
-          default: ''
+          $ref: '#/components/schemas/ModelType522Enum'
         model_id:
           type: integer
           maximum: 9223372036854775807
@@ -37277,7 +38377,7 @@ components:
           nullable: true
           default: ''
           oneOf:
-          - $ref: '#/components/schemas/ModelTypeD42Enum'
+          - $ref: '#/components/schemas/ModelType522Enum'
           - $ref: '#/components/schemas/BlankEnum'
           - $ref: '#/components/schemas/NullEnum'
         checkbox:
@@ -37770,6 +38870,7 @@ components:
           description: Override calculated value for minimum price
         override_min_currency:
           type: string
+          title: Minimum price currency
           description: |-
             Select currency from available options
 
@@ -37783,7 +38884,6 @@ components:
             * `USD` - USD - US Dollar
 
             Other valid currencies may be found in the 'CURRENCY_CODES' global setting.
-          title: Minimum price currency
         override_max:
           type: string
           format: decimal
@@ -37793,6 +38893,7 @@ components:
           description: Override calculated value for maximum price
         override_max_currency:
           type: string
+          title: Maximum price currency
           description: |-
             Select currency from available options
 
@@ -37806,7 +38907,6 @@ components:
             * `USD` - USD - US Dollar
 
             Other valid currencies may be found in the 'CURRENCY_CODES' global setting.
-          title: Maximum price currency
         overall_min:
           type: string
           format: decimal
@@ -38100,6 +39200,10 @@ components:
         required:
           type: boolean
           readOnly: true
+        protected:
+          type: boolean
+          readOnly: true
+          description: Indicates if the value of this setting is hidden
         confirm:
           type: boolean
           readOnly: true
@@ -38179,6 +39283,10 @@ components:
         required:
           type: boolean
           readOnly: true
+        protected:
+          type: boolean
+          readOnly: true
+          description: Indicates if the value of this setting is hidden
         confirm:
           type: boolean
           readOnly: true
@@ -38800,6 +39908,7 @@ components:
         issue_date:
           type: string
           format: date
+          readOnly: true
           nullable: true
           description: Date order was issued
         start_date:
@@ -38914,6 +40023,7 @@ components:
         complete_date:
           type: string
           format: date
+          readOnly: true
           nullable: true
           title: Completion Date
           description: Date order was completed
@@ -39116,6 +40226,7 @@ components:
         received_date:
           type: string
           format: date
+          readOnly: true
           nullable: true
           description: The date this return item was received
         outcome:
@@ -39236,6 +40347,7 @@ components:
         issue_date:
           type: string
           format: date
+          readOnly: true
           nullable: true
           description: Date order was issued
         start_date:
@@ -39752,8 +40864,8 @@ components:
           maxLength: 100
         barcode_hash:
           type: string
+          readOnly: true
           description: Unique hash of barcode data
-          maxLength: 128
         link:
           description: Link to external page
           oneOf:
@@ -39900,8 +41012,9 @@ components:
           maxLength: 191
         secret:
           type: string
-          title: Secret key
-          description: API secret, client secret, or consumer secret
+          writeOnly: true
+          description: Client secret for the identity provider - leave blank to keep
+            the existing secret
           maxLength: 191
         settings: {}
     PatchedStockItem:
@@ -39946,6 +41059,7 @@ components:
           description: Is this item installed in another item?
         build:
           type: integer
+          readOnly: true
           nullable: true
           title: Source Build
           description: Build for this stock item
@@ -39953,6 +41067,12 @@ components:
           type: integer
           nullable: true
           description: Build order which consumed this stock item
+        consumed_by_detail:
+          allOf:
+          - $ref: '#/components/schemas/BuildBrief'
+          readOnly: true
+          nullable: true
+          title: Consumed By
         customer:
           type: integer
           nullable: true
@@ -39971,6 +41091,7 @@ components:
           readOnly: true
         is_building:
           type: boolean
+          readOnly: true
         link:
           title: External Link
           description: Link to external URL
@@ -39984,6 +41105,11 @@ components:
           type: integer
           nullable: true
           description: Select Owner
+        effective_owner:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: Owner of this stock item, or the owner inherited from its location
         packaging:
           type: string
           nullable: true
@@ -39995,6 +41121,10 @@ components:
           nullable: true
           title: Parent Item
           description: Parent stock item
+        project_code:
+          type: integer
+          nullable: true
+          description: Project code for this stock item
         purchase_order:
           type: integer
           nullable: true
@@ -40152,6 +41282,15 @@ components:
           readOnly: true
           nullable: true
           title: Part
+        project_code_detail:
+          allOf:
+          - $ref: '#/components/schemas/ProjectCode'
+          readOnly: true
+          nullable: true
+        project_code_label:
+          type: string
+          readOnly: true
+          nullable: true
         supplier_part_detail:
           allOf:
           - $ref: '#/components/schemas/SupplierPart'
@@ -40233,9 +41372,10 @@ components:
           - $ref: '#/components/schemas/PartTestTemplate'
           readOnly: true
           nullable: true
-    PatchedStockLocationType:
+    PatchedStockLocationTypeBrief:
       type: object
-      description: Serializer for StockLocationType model.
+      description: Serializer for location type writes and embedded stock location
+        details.
       properties:
         pk:
           type: integer
@@ -40339,6 +41479,14 @@ components:
           type: string
           readOnly: true
           description: Unique hash of barcode data
+        lead_time_days:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+          title: Lead Time
+          description: Supplier lead time, in days
         packaging:
           type: string
           nullable: true
@@ -40514,6 +41662,7 @@ components:
         issue_date:
           type: string
           format: date
+          readOnly: true
           nullable: true
           description: Date order was issued
         start_date:
@@ -40653,6 +41802,7 @@ components:
         complete_date:
           type: string
           format: date
+          readOnly: true
           nullable: true
           title: Completion Date
           description: Date order was completed
@@ -40813,6 +41963,32 @@ components:
           nullable: true
           description: Preferred language for the user
           maxLength: 10
+        regional_locale:
+          type: string
+          nullable: true
+          description: Locale for dates, numbers and currency, e.g. en-NL. Leave blank
+            to use the system default.
+          maxLength: 35
+        regional_locale_info:
+          type: object
+          description: Return the resolved preference and its calendar conventions.
+          properties:
+            code:
+              type: string
+            first_day:
+              type: integer
+            weekend_days:
+              type: array
+              items:
+                type: integer
+            minimal_days:
+              type: integer
+          required:
+          - code
+          - first_day
+          - minimal_days
+          - weekend_days
+          readOnly: true
         theme:
           nullable: true
           description: Settings for the web UI as JSON - do not edit manually!
@@ -40929,6 +42105,10 @@ components:
         typ:
           type: string
           readOnly: true
+        protected:
+          type: boolean
+          readOnly: true
+          description: Indicates if the value of this setting is hidden
         confirm:
           type: boolean
           readOnly: true
@@ -41194,6 +42374,10 @@ components:
         required:
           type: boolean
           readOnly: true
+        protected:
+          type: boolean
+          readOnly: true
+          description: Indicates if the value of this setting is hidden
         confirm:
           type: boolean
           readOnly: true
@@ -41226,6 +42410,7 @@ components:
       - name
       - pk
       - plugin
+      - protected
       - read_only
       - required
       - typ
@@ -41325,6 +42510,10 @@ components:
         required:
           type: boolean
           readOnly: true
+        protected:
+          type: boolean
+          readOnly: true
+          description: Indicates if the value of this setting is hidden
         confirm:
           type: boolean
           readOnly: true
@@ -41356,6 +42545,7 @@ components:
       - name
       - pk
       - plugin
+      - protected
       - required
       - typ
       - type
@@ -41998,6 +43188,10 @@ components:
           default: ''
           description: Additional note for incoming stock items
           maxLength: 512
+        project_code:
+          type: integer
+          nullable: true
+          description: Select project code for incoming stock items
         barcode:
           type: string
           nullable: true
@@ -42025,6 +43219,11 @@ components:
           description: Enter batch code for incoming stock items - applied to any
             line item which does not specify its own batch code
           maxLength: 100
+        project_code:
+          type: integer
+          nullable: true
+          description: Select project code for incoming stock items - applied to any
+            line item which does not specify its own project code
       required:
       - items
     ReferenceStatusEnum:
@@ -42195,6 +43394,7 @@ components:
         issue_date:
           type: string
           format: date
+          readOnly: true
           nullable: true
           description: Date order was issued
         start_date:
@@ -42309,6 +43509,7 @@ components:
         complete_date:
           type: string
           format: date
+          readOnly: true
           nullable: true
           title: Completion Date
           description: Date order was completed
@@ -42546,6 +43747,7 @@ components:
         received_date:
           type: string
           format: date
+          readOnly: true
           nullable: true
           description: The date this return item was received
         outcome:
@@ -42766,6 +43968,7 @@ components:
         issue_date:
           type: string
           format: date
+          readOnly: true
           nullable: true
           description: Date order was issued
         start_date:
@@ -43421,8 +44624,8 @@ components:
           maxLength: 100
         barcode_hash:
           type: string
+          readOnly: true
           description: Unique hash of barcode data
-          maxLength: 128
         link:
           description: Link to external page
           oneOf:
@@ -43467,6 +44670,7 @@ components:
           items:
             type: string
       required:
+      - barcode_hash
       - order
       - pk
     SalesOrderShipmentAllocation:
@@ -43877,7 +45081,10 @@ components:
           type: boolean
         password_forgotten_enabled:
           type: boolean
+        magic_link_enabled:
+          type: boolean
       required:
+      - magic_link_enabled
       - password_forgotten_enabled
       - registration_enabled
       - sso_enabled
@@ -43905,8 +45112,9 @@ components:
           maxLength: 191
         secret:
           type: string
-          title: Secret key
-          description: API secret, client secret, or consumer secret
+          writeOnly: true
+          description: Client secret for the identity provider - leave blank to keep
+            the existing secret
           maxLength: 191
         settings: {}
       required:
@@ -43945,6 +45153,42 @@ components:
         * `70` - Lost
         * `75` - Quarantined
         * `85` - Returned
+    StatusBe7Enum:
+      enum:
+      - success
+      - http_error
+      - api_error
+      - decode_error
+      - timeout
+      - connection_error
+      - blocked
+      - config_error
+      - exception
+      type: string
+      description: |-
+        * `success` - Success
+        * `http_error` - HTTP Error
+        * `api_error` - API Error
+        * `decode_error` - Decode Error
+        * `timeout` - Timeout
+        * `connection_error` - Connection Error
+        * `blocked` - Blocked
+        * `config_error` - Configuration Error
+        * `exception` - Exception
+    StatusC2fEnum:
+      enum:
+      - 10
+      - 20
+      - 25
+      - 30
+      - 40
+      type: integer
+      description: |-
+        * `10` - Pending
+        * `20` - Production
+        * `25` - On Hold
+        * `30` - Cancelled
+        * `40` - Complete
     StatusCustomKeyEnum:
       enum:
       - 10
@@ -44200,6 +45444,7 @@ components:
           description: Is this item installed in another item?
         build:
           type: integer
+          readOnly: true
           nullable: true
           title: Source Build
           description: Build for this stock item
@@ -44207,6 +45452,12 @@ components:
           type: integer
           nullable: true
           description: Build order which consumed this stock item
+        consumed_by_detail:
+          allOf:
+          - $ref: '#/components/schemas/BuildBrief'
+          readOnly: true
+          nullable: true
+          title: Consumed By
         customer:
           type: integer
           nullable: true
@@ -44225,6 +45476,7 @@ components:
           readOnly: true
         is_building:
           type: boolean
+          readOnly: true
         link:
           title: External Link
           description: Link to external URL
@@ -44238,6 +45490,11 @@ components:
           type: integer
           nullable: true
           description: Select Owner
+        effective_owner:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: Owner of this stock item, or the owner inherited from its location
         packaging:
           type: string
           nullable: true
@@ -44249,6 +45506,10 @@ components:
           nullable: true
           title: Parent Item
           description: Parent stock item
+        project_code:
+          type: integer
+          nullable: true
+          description: Project code for this stock item
         purchase_order:
           type: integer
           nullable: true
@@ -44406,6 +45667,15 @@ components:
           readOnly: true
           nullable: true
           title: Part
+        project_code_detail:
+          allOf:
+          - $ref: '#/components/schemas/ProjectCode'
+          readOnly: true
+          nullable: true
+        project_code_label:
+          type: string
+          readOnly: true
+          nullable: true
         supplier_part_detail:
           allOf:
           - $ref: '#/components/schemas/SupplierPart'
@@ -44425,6 +45695,7 @@ components:
       required:
       - barcode_hash
       - in_stock
+      - is_building
       - part
       - pk
       - quantity
@@ -44538,7 +45809,42 @@ components:
       - stock_item
     StockLocationType:
       type: object
-      description: Serializer for StockLocationType model.
+      description: Serializer for the location type endpoints, with optional parameter
+        data.
+      properties:
+        pk:
+          type: integer
+          readOnly: true
+          title: ID
+        name:
+          type: string
+          description: Name
+          maxLength: 100
+        description:
+          type: string
+          description: Description (optional)
+          maxLength: 250
+        icon:
+          type: string
+          description: Default icon for all locations that have no icon set (optional)
+          maxLength: 100
+        location_count:
+          type: integer
+          readOnly: true
+          nullable: true
+        parameters:
+          type: array
+          items:
+            $ref: '#/components/schemas/Parameter'
+          readOnly: true
+          nullable: true
+      required:
+      - name
+      - pk
+    StockLocationTypeBrief:
+      type: object
+      description: Serializer for location type writes and embedded stock location
+        details.
       properties:
         pk:
           type: integer
@@ -44606,13 +45912,80 @@ components:
         items:
           type: array
           items:
-            $ref: '#/components/schemas/StockAdjustmentItem'
+            $ref: '#/components/schemas/StockRemoveItem'
         notes:
           type: string
           description: Stock transaction notes
           maxLength: 512
       required:
       - items
+    StockRemoveItem:
+      type: object
+      description: Include the quantity actually removed for each requested adjustment.
+      properties:
+        pk:
+          type: integer
+          title: stock_item
+          description: StockItem primary key value
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,5})?$
+        batch:
+          type: string
+          title: Batch Code
+          description: Batch code for this stock item
+          maxLength: 100
+        status:
+          description: |-
+            Stock item status code
+
+            * `None` - No Change
+            * `10` - OK
+            * `50` - Attention needed
+            * `55` - Damaged
+            * `60` - Destroyed
+            * `65` - Rejected
+            * `70` - Lost
+            * `75` - Quarantined
+            * `85` - Returned
+
+            Additional custom status keys may be retrieved from the 'stock_status_retrieve' call.
+
+            * `None` - No Change
+            * `10` - OK
+            * `50` - Attention needed
+            * `55` - Damaged
+            * `60` - Destroyed
+            * `65` - Rejected
+            * `70` - Lost
+            * `75` - Quarantined
+            * `85` - Returned
+          oneOf:
+          - $ref: '#/components/schemas/Status2a7Enum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        packaging:
+          type: string
+          description: Packaging this stock item is stored in
+          maxLength: 50
+        merge:
+          type: boolean
+          default: false
+          title: Merge into existing stock
+          description: Merge this item into existing stock at the destination if possible
+        removed_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,5})?$
+          readOnly: true
+          default: '0.00000'
+          description: Quantity actually removed, which may be less than the requested
+            quantity
+      required:
+      - pk
+      - quantity
+      - removed_quantity
     StockReturn:
       type: object
       description: Serializer class for returning stock item(s) into stock.
@@ -44764,6 +46137,14 @@ components:
           type: string
           readOnly: true
           description: Unique hash of barcode data
+        lead_time_days:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+          title: Lead Time
+          description: Supplier lead time, in days
         packaging:
           type: string
           nullable: true
@@ -45123,6 +46504,7 @@ components:
         issue_date:
           type: string
           format: date
+          readOnly: true
           nullable: true
           description: Date order was issued
         start_date:
@@ -45262,6 +46644,7 @@ components:
         complete_date:
           type: string
           format: date
+          readOnly: true
           nullable: true
           title: Completion Date
           description: Date order was completed
@@ -45688,6 +47071,32 @@ components:
           nullable: true
           description: Preferred language for the user
           maxLength: 10
+        regional_locale:
+          type: string
+          nullable: true
+          description: Locale for dates, numbers and currency, e.g. en-NL. Leave blank
+            to use the system default.
+          maxLength: 35
+        regional_locale_info:
+          type: object
+          description: Return the resolved preference and its calendar conventions.
+          properties:
+            code:
+              type: string
+            first_day:
+              type: integer
+            weekend_days:
+              type: array
+              items:
+                type: integer
+            minimal_days:
+              type: integer
+          required:
+          - code
+          - first_day
+          - minimal_days
+          - weekend_days
+          readOnly: true
         theme:
           nullable: true
           description: Settings for the web UI as JSON - do not edit manually!
@@ -45743,6 +47152,8 @@ components:
           type: integer
           nullable: true
           description: Primary group for the user
+      required:
+      - regional_locale_info
     UserSetPassword:
       type: object
       description: Serializer for setting a password for a user.
@@ -45806,6 +47217,10 @@ components:
         typ:
           type: string
           readOnly: true
+        protected:
+          type: boolean
+          readOnly: true
+          description: Indicates if the value of this setting is hidden
         confirm:
           type: boolean
           readOnly: true
@@ -45829,6 +47244,7 @@ components:
       - model_filters
       - name
       - pk
+      - protected
       - typ
       - type
       - units
@@ -46023,7 +47439,7 @@ components:
         - method
       - type: object
         title: |
-          Authenticated by confirming a code sent by email.
+          (Re)authenticated by confirming a code sent by email.
         properties:
           method:
             $ref: '#/components/schemas/Allauth.AuthenticationMethodMethodEnum'
@@ -46031,13 +47447,15 @@ components:
             $ref: '#/components/schemas/allauth.Timestamp'
           email:
             $ref: '#/components/schemas/allauth.Email'
+          reauthenticated:
+            $ref: '#/components/schemas/IsTrueEnum'
         required:
         - at
         - email
         - method
       - type: object
         title: |
-          Authenticated by confirming a code sent by phone.
+          (Re)authenticated by confirming a code sent by phone.
         properties:
           method:
             $ref: '#/components/schemas/Allauth.AuthenticationMethodMethodEnum'
@@ -46045,6 +47463,8 @@ components:
             $ref: '#/components/schemas/allauth.Timestamp'
           phone:
             $ref: '#/components/schemas/allauth.Phone'
+          reauthenticated:
+            $ref: '#/components/schemas/IsTrueEnum'
         required:
         - at
         - method
@@ -46343,6 +47763,12 @@ components:
           description: Matches `settings.MFA_SUPPORTED_TYPES`.
           items:
             $ref: '#/components/schemas/allauth.AuthenticatorType'
+        recipients:
+          type: array
+          description: |
+            Verified destinations that can receive a reauthentication code.
+          items:
+            $ref: '#/components/schemas/allauth.ReauthenticationCodeRecipient'
       required:
       - id
     allauth.ForbiddenResponse:
@@ -46623,6 +48049,24 @@ components:
           $ref: '#/components/schemas/allauth.Password'
       required:
       - password
+    allauth.ReauthenticationCodeRecipient:
+      oneOf:
+      - title: Email recipient
+        type: object
+        properties:
+          email:
+            $ref: '#/components/schemas/allauth.Email'
+        required:
+        - email
+        additionalProperties: false
+      - title: Phone recipient
+        type: object
+        properties:
+          phone:
+            $ref: '#/components/schemas/allauth.Phone'
+        required:
+        - phone
+        additionalProperties: false
     allauth.ReauthenticationRequired:
       properties:
         flows:
@@ -46708,6 +48152,25 @@ components:
           $ref: '#/components/schemas/allauth.Email'
       required:
       - email
+    allauth.RequestReauthenticationCode:
+      type: object
+      oneOf:
+      - title: Request reauthentication code by phone
+        type: object
+        properties:
+          phone:
+            $ref: '#/components/schemas/allauth.Phone'
+        required:
+        - phone
+        additionalProperties: false
+      - title: Request reauthentication code by email
+        type: object
+        properties:
+          email:
+            $ref: '#/components/schemas/allauth.Email'
+        required:
+        - email
+        additionalProperties: false
     allauth.ResetPassword:
       type: object
       properties:
@@ -46938,6 +48401,11 @@ components:
       required:
       - request_options
   securitySchemes:
+    allauth.SessionToken:
+      type: apiKey
+      in: header
+      name: X-Session-Token
+      description: Session token. Only needed when `client` is equal to `app`.
     basicAuth:
       type: http
       scheme: basic

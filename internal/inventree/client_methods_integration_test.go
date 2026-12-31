@@ -292,7 +292,7 @@ func TestClientMethodsAgainstInvenTree(t *testing.T) {
 		_, err = bearerClient.CreateCurrentUserToken(ctx, name)
 		var apiErr *inventree.APIError
 		r.ErrorAs(err, &apiErr)
-		r.Equal(http.StatusForbidden, apiErr.StatusCode, "API 570 must reject OAuth credentials issuing API tokens")
+		r.Equal(http.StatusForbidden, apiErr.StatusCode, "InvenTree must reject OAuth credentials issuing API tokens")
 	})
 
 	t.Run("generic_audit_history", func(t *testing.T) { testGenericAuditHistory(t, shared) })
@@ -4123,24 +4123,6 @@ func TestClientMethodsAgainstInvenTree(t *testing.T) {
 		a.NotContains(string(encoded), "@example", "a redacted deltas payload must never contain the receiving user's email")
 		a.NotContains(string(encoded), "created_by", "created_by must never survive redaction")
 
-		// Historical PartStocktake snapshots have no pinned-InvenTree-1.5.0
-		// path this Testcontainers suite can populate synchronously:
-		// POST /api/part/stocktake/ (the raw create endpoint) crashes with
-		// a 500 on every request regardless of payload -- InvenTree's view
-		// unconditionally passes an unsupported `user` keyword to the
-		// PartStocktake model constructor, which pinned InvenTree 1.5.0's
-		// PartStocktake schema does not declare a field for -- and
-		// POST /api/part/stocktake/generate/ only offloads generation to a
-		// background worker process. This suite starts that worker with the
-		// same signing key as the web process, but this characterization still
-		// treats generation as enqueue-only and does not claim a completed
-		// snapshot or report artifact.
-		// The MCP tool surface never calls either write endpoint, so this
-		// is pinned as a documented upstream limitation rather than routed
-		// around: prove the empty-history and not-found read paths live,
-		// and prove create is unusable so a future InvenTree fix (which
-		// would need a corresponding follow-up story to add write support)
-		// is caught by this assertion changing.
 		emptyStocktakePage, err := fixture.client.SearchPartStocktakesPage(ctx, inventree.PartStocktakeQuery{PartID: part.ID, Limit: 100})
 		r.NoError(err)
 		a.Zero(emptyStocktakePage.Count, "a part with no generated stocktake snapshots must report an empty history rather than erroring")
@@ -4149,14 +4131,35 @@ func TestClientMethodsAgainstInvenTree(t *testing.T) {
 		_, err = fixture.client.GetPartStocktake(ctx, 0)
 		r.Error(err, "a non-existent stocktake ID must fail rather than silently succeed")
 
-		rawCreateReq, err := fixture.client.NewRequest(ctx, http.MethodPost, "/api/part/stocktake/", nil, map[string]any{"part": part.ID, "quantity": 1})
+		// API 614 supports synchronous fixture creation. Keep this snapshot
+		// on a separate part from the background generation tests below.
+		snapshotPartName, err := fixture.run.Name("stocktake-snapshot-part")
 		r.NoError(err)
-		var rawCreateOut map[string]any
-		rawCreateErr := fixture.client.DoJSON(rawCreateReq, &rawCreateOut)
-		r.Error(rawCreateErr, "pinned InvenTree 1.5.0's raw PartStocktake create endpoint is expected to fail; a future InvenTree release fixing this needs a follow-up story adding stocktake generation/write support")
-		var rawCreateAPIErr *inventree.APIError
-		r.ErrorAs(rawCreateErr, &rawCreateAPIErr)
-		a.Equal(http.StatusInternalServerError, rawCreateAPIErr.StatusCode, "pin the specific 500 failure mode rather than accepting any error, so an unrelated 400/403 regression is also caught")
+		snapshotPart, err := fixture.client.CreatePart(ctx, inventree.PartCreate{Name: snapshotPartName})
+		r.NoError(err)
+		rawCreateReq, err := fixture.client.NewRequest(ctx, http.MethodPost, "/api/part/stocktake/", nil, map[string]any{
+			"part": snapshotPart.PK, "quantity": 1, "item_count": 1,
+		})
+		r.NoError(err)
+		var createdSnapshot struct {
+			PK int `json:"pk"`
+		}
+		r.NoError(fixture.client.DoJSON(rawCreateReq, &createdSnapshot))
+		r.Positive(createdSnapshot.PK)
+
+		stocktakePage, err := fixture.client.SearchPartStocktakesPage(ctx, inventree.PartStocktakeQuery{PartID: snapshotPart.PK, Limit: 100})
+		r.NoError(err)
+		a.Equal(1, stocktakePage.Count)
+		r.Len(stocktakePage.Results, 1)
+		snapshot, err := fixture.client.GetPartStocktake(ctx, createdSnapshot.PK)
+		r.NoError(err)
+		a.Equal(stocktakePage.Results[0], snapshot)
+		a.Equal(createdSnapshot.PK, snapshot.PK)
+		a.Equal(snapshotPart.PK, snapshot.Part)
+		a.Equal(snapshotPartName, snapshot.PartName)
+		a.Equal(1, snapshot.ItemCount)
+		a.Equal(float64(1), snapshot.Quantity)
+		a.NotEmpty(snapshot.Date)
 
 		// The generation endpoint is a separate asynchronous surface from raw
 		// PartStocktake creation. Pin the selector and output contract against
@@ -4204,7 +4207,7 @@ func TestClientMethodsAgainstInvenTree(t *testing.T) {
 		a.Equal(generation.Output.PK, output.PK)
 		terminal, reachedTerminal := pollDataOutputForStocktakeCharacterization(ctx, fixture.client, generation.Output.PK, 30*time.Second)
 		t.Logf("combined entry/report terminal characterization: task_id=%d complete=%t progress=%d total=%d output_available=%t reached_terminal=%t", terminal.PK, terminal.Complete, terminal.Progress, terminal.Total, terminal.Output != nil && *terminal.Output != "", reachedTerminal)
-		a.False(reachedTerminal, "pinned InvenTree 1.5.1/API 530 report generation is expected to remain non-terminal within the bounded characterization")
+		a.False(reachedTerminal, "report generation remains pending during this fixture’s 30-second probe")
 		a.False(terminal.Complete)
 		a.Nil(terminal.Output)
 		if reachedTerminal && terminal.Output != nil && *terminal.Output != "" {

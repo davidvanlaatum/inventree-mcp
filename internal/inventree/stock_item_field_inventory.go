@@ -1,7 +1,7 @@
 package inventree
 
 // StockItemFieldClass records the approved handling for every field in the
-// pinned API 570 StockItem serializer. The inventory is intentionally
+// pinned StockItem serializer. The inventory is intentionally
 // exhaustive so schema drift cannot silently widen exact stock-item output.
 type StockItemFieldClass string
 
@@ -24,6 +24,7 @@ var StockItemFieldInventory = map[string]StockItemFieldClass{
 	"belongs_to":               StockItemFieldExposed,
 	"build":                    StockItemFieldExposed,
 	"consumed_by":              StockItemFieldExposed,
+	"consumed_by_detail":       StockItemFieldSeparateLookup,
 	"customer":                 StockItemFieldExposed,
 	"delete_on_deplete":        StockItemFieldExposed,
 	"expiry_date":              StockItemFieldExposed,
@@ -31,8 +32,12 @@ var StockItemFieldInventory = map[string]StockItemFieldClass{
 	"is_building":              StockItemFieldExposed,
 	"link":                     StockItemFieldExposed,
 	"owner":                    StockItemFieldExposed,
+	"effective_owner":          StockItemFieldDeferred,
 	"packaging":                StockItemFieldExposed,
 	"parent":                   StockItemFieldExposed,
+	"project_code":             StockItemFieldDeferred,
+	"project_code_detail":      StockItemFieldDeferred,
+	"project_code_label":       StockItemFieldDeferred,
 	"purchase_order":           StockItemFieldExposed,
 	"purchase_order_reference": StockItemFieldExposed,
 	"sales_order":              StockItemFieldExposed,

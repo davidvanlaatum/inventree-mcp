@@ -6,8 +6,8 @@ const applicationName = "inventree-mcp"
 // build targets. internal/testenv references these same constants so the Testcontainers
 // pin and the CLI's reported baseline cannot drift from each other independently.
 const (
-	PinnedInvenTreeVersion    = "1.7.7"
-	PinnedInvenTreeAPIVersion = "570"
+	PinnedInvenTreeVersion    = "1.8.0"
+	PinnedInvenTreeAPIVersion = "614"
 )
 
 var (
