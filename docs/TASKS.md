@@ -202,6 +202,12 @@ Before assigning a new story ID, inspect `git worktree list --porcelain`, search
 | [F-S119](#f-s119-upgrade-to-inventree-176--api-570) | Upgrade the tested InvenTree baseline to 1.7.6/API 570. | Done |
 | [F-S120](#f-s120-upgrade-to-inventree-177--api-570) | Upgrade to InvenTree 1.7.7/API 570 and align stock provenance with protected upstream fields. | Done |
 | [F-S121](#f-s121-upgrade-to-inventree-180--api-614) | Upgrade to InvenTree 1.8.0/API 614 and verify existing MCP workflows. | Done |
+| [F-S122](#f-s122-handle-entry-only-stocktake-generation-without-a-task-handle) | Distinguish accepted entry-only stocktake requests from ambiguous failures. | Planned |
+| [F-S123](#f-s123-support-project-codes-on-stock-and-purchase-receipts) | Expose stock project codes and carry reviewed assignments through purchase receiving. | Planned |
+| [F-S124](#f-s124-expose-supplier-part-lead-times) | Expose supplier-part lead times for sourcing comparisons. | Planned |
+| [F-S125](#f-s125-expose-effective-stock-owners-and-stock-count-exclusions) | Show effective stock ownership and whether a location contributes to stock totals. | Planned |
+| [F-S126](#f-s126-support-parameters-on-stock-location-types) | Extend existing parameter workflows to stock location types. | Planned |
+| [F-S127](#f-s127-add-scoped-stock-location-audit-history) | Add permission-scoped audit reads for stock locations. | Planned |
 
 ## Milestone 0: Repository And Planning
 
@@ -4125,4 +4131,76 @@ The API has no global reference check, atomic upload/content transaction or CAS.
 - Validation: `go test -race -timeout=20m -covermode=atomic -coverprofile=<profile> ./...` passed against InvenTree 1.8.0/API 614. The focused Docker stocktake test confirmed populated list and exact reads, replacing the old expected-500 assertion. Matched unit race coverage against base `ee9bb46` had identical covered and total statement counts in all 23 measured packages. Vet, lint, module tidy, tool-manifest generation, schema checksum, and diff checks passed.
 - Review: Go, QA, Product, and Infosec reviewers inspected the worktree and reviewed follow-up code and documentation. All actionable findings were addressed.
 - Residual risk: populated production database upgrades and browser-only workflows are outside the disposable suite. Entry-only stocktake generation can yield no task handle and the existing MCP path reports partial failure.
-- Dependency check: no Planned or Blocked task depends on F-S121.
+- Dependency check: F-S122 through F-S127 remain Planned until PR #353 merges and makes API 614 available on `main`.
+
+
+### F-S122: Handle entry-only stocktake generation without a task handle
+
+- Status: `Planned`
+- Issue: [#354](https://github.com/davidvanlaatum/inventree-mcp/issues/354).
+- Depends on: F-S121 (#352) and F-S74 (#193). Start after [PR #353](https://github.com/davidvanlaatum/inventree-mcp/pull/353) merges.
+- Scope: Correct the existing guarded stocktake workflow when InvenTree accepts an entry-only request and returns no DataOutput handle. Preserve single-use confirmation and the report workflow.
+- Acceptance:
+  - [ ] Verify the accepted entry-only response against API 614 and distinguish it from a transport failure or a report request with a missing handle.
+  - [ ] Return an explicit accepted outcome with stocktake-history verification guidance. Preserve task-handle polling for report requests and prevent blind resubmission.
+  - [ ] Cover the entry-only, report, and ambiguous outcomes in tests and align the stocktake recipe and tool reference.
+
+
+### F-S123: Support project codes on stock and purchase receipts
+
+- Status: `Planned`
+- Issue: [#355](https://github.com/davidvanlaatum/inventree-mcp/issues/355).
+- Depends on: F-S121 (#352), F-S50, and F-S03. Start after [PR #353](https://github.com/davidvanlaatum/inventree-mcp/pull/353) merges.
+- Scope: Extend project-code support to stock item reads, search, and guarded purchasing workflows using existing project-code records.
+- Acceptance:
+  - [ ] Expose permitted stock project-code fields and supported filters on stock reads.
+  - [ ] Verify order-level and per-line receipt precedence, omission and clearing semantics, and exact read-back before exposing confirmed receipt inputs.
+  - [ ] Verify writable stock endpoints before extending guarded assignment. Preserve duplicate protections, authorization, and partial-failure handling. Assess a bulk counterpart for independent assignments.
+
+
+### F-S124: Expose supplier-part lead times
+
+- Status: `Planned`
+- Issue: [#356](https://github.com/davidvanlaatum/inventree-mcp/issues/356).
+- Depends on: F-S121 (#352). Start after [PR #353](https://github.com/davidvanlaatum/inventree-mcp/pull/353) merges.
+- Scope: Expose API 614 supplier-part lead time in sourcing reads. Evaluate a guarded write through the existing supplier-part update workflow after confirming upstream validation.
+- Acceptance:
+  - [ ] Verify upstream units, defaults, optionality, and zero behavior, and expose the value in supplier-part detail and sourcing comparisons.
+  - [ ] If writable, preserve omitted values and validate explicit updates through the existing guarded path. Assess the existing bulk sourcing workflow for parity.
+  - [ ] Cover live read behavior, applicable writes, and operator interpretation in tests and documentation.
+
+
+### F-S125: Expose effective stock owners and stock-count exclusions
+
+- Status: `Planned`
+- Issue: [#357](https://github.com/davidvanlaatum/inventree-mcp/issues/357).
+- Depends on: F-S121 (#352), F-S48, and F-S67. Start after [PR #353](https://github.com/davidvanlaatum/inventree-mcp/pull/353) merges.
+- Scope: Expose read-only effective ownership and stock-count exclusion information for stock items and locations using InvenTree's own results.
+- Acceptance:
+  - [ ] Distinguish directly assigned and effective owners. Verify inherited, explicit, and null cases and any supported owner filters.
+  - [ ] Expose the location's exclusion setting and verify what it means for items and stock totals, including nested locations where applicable.
+  - [ ] Keep existing assignment and stock mutation behavior in scope for regression testing and document the read-only fields.
+
+
+### F-S126: Support parameters on stock location types
+
+- Status: `Planned`
+- Issue: [#358](https://github.com/davidvanlaatum/inventree-mcp/issues/358).
+- Depends on: F-S121 (#352), F-S64, and F-S67. Start after [PR #353](https://github.com/davidvanlaatum/inventree-mcp/pull/353) merges.
+- Scope: Extend the shared parameter workflows to the API 614 stock-location-type model using existing parameter templates.
+- Acceptance:
+  - [ ] Verify the qualified model type, parent and template permissions, and compatibility rules against the pinned API.
+  - [ ] Add scoped reads and guarded value writes, using the existing bulk path where independent rows can be safely preflighted. Cover denied access and invalid parent or template combinations.
+  - [ ] Align the field inventory, schema notes, tool reference, and recipe. Clarify the full read serializer versus the brief location-type write serializer.
+
+
+### F-S127: Add scoped stock location audit history
+
+- Status: `Planned`
+- Issue: [#359](https://github.com/davidvanlaatum/inventree-mcp/issues/359).
+- Depends on: F-S121 (#352) and F-S109. Start after [PR #353](https://github.com/davidvanlaatum/inventree-mcp/pull/353) merges.
+- Scope: Extend generic audit history to stock locations and evaluate which API 614 audit context fields can be safely projected.
+- Acceptance:
+  - [ ] Verify stock-location audit registration, qualified model type, parent links, and permissions against API 614. Cover scoped list/detail access and denial using live accounts.
+  - [ ] Define an allowlist for stock-location changes and any approved context fields. Preserve existing redaction, bounds, and child-scope checks.
+  - [ ] Document supported history and any deferred context fields. Leave the existing audit backlog for other record types intact.
