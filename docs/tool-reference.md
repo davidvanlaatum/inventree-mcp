@@ -4,7 +4,7 @@ This file is the operator-facing and agent-facing reference for registered MCP t
 
 `inventree-mcp self-update` is deliberately absent from this reference and the generated tool manifest. It is a local CLI command only and is never callable through an MCP STDIO or HTTP session; see [Local CLI self-update policy](self-update.md).
 
-The current baseline is InvenTree 1.8.0/API 614. See the [schema notes](api-schema.md) for upstream compatibility changes.
+The current baseline is InvenTree 1.8.1/API 614. See the [schema notes](api-schema.md) for upstream compatibility changes.
 
 ## Checked Tool Manifest
 

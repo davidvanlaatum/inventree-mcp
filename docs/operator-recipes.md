@@ -4,7 +4,7 @@ This file is the source of truth for first-release operator workflows. README sh
 
 Each recipe should preserve omitted fields versus explicit zero/false/empty values, prefer existing InvenTree records, and return a structured clarification instead of guessing when lookup results are ambiguous.
 
-The current baseline is InvenTree 1.8.0/API 614. See the [schema notes](api-schema.md) for upstream compatibility changes.
+The current baseline is InvenTree 1.8.1/API 614. See the [schema notes](api-schema.md) for upstream compatibility changes.
 
 ## Local CLI Self-Update
 
