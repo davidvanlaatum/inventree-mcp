@@ -31,7 +31,7 @@ This table records the InvenTree version and API revision the blocking Testconta
 | `v0.6.0` | 1.7.5 | 570 |
 | `v0.7.0` | 1.7.7 | 570 |
 | `v0.8.0` | 1.8.0 | 614 |
-| `main` (unreleased) | 1.8.1 | 614 | <!-- inventree-compat-table:current-row -->
+| `v0.8.1+` | 1.8.1 | 614 | <!-- inventree-compat-table:current-row -->
 <!-- END inventree-compat-table -->
 
 ## Quick Start
