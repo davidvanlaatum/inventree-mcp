@@ -208,6 +208,7 @@ Before assigning a new story ID, inspect `git worktree list --porcelain`, search
 | [F-S125](#f-s125-expose-effective-stock-owners-and-stock-count-exclusions) | Show effective stock ownership and whether a location contributes to stock totals. | Planned |
 | [F-S126](#f-s126-support-parameters-on-stock-location-types) | Extend existing parameter workflows to stock location types. | Planned |
 | [F-S127](#f-s127-add-scoped-stock-location-audit-history) | Add permission-scoped audit reads for stock locations. | Planned |
+| [F-S128](#f-s128-upgrade-to-inventree-181--api-614) | Upgrade to InvenTree 1.8.1/API 614 and verify existing MCP workflows. | Done |
 
 ## Milestone 0: Repository And Planning
 
@@ -4204,3 +4205,20 @@ The API has no global reference check, atomic upload/content transaction or CAS.
   - [ ] Verify stock-location audit registration, qualified model type, parent links, and permissions against API 614. Cover scoped list/detail access and denial using live accounts.
   - [ ] Define an allowlist for stock-location changes and any approved context fields. Preserve existing redaction, bounds, and child-scope checks.
   - [ ] Document supported history and any deferred context fields. Leave the existing audit backlog for other record types intact.
+
+
+### F-S128: Upgrade to InvenTree 1.8.1 / API 614
+
+- Status: `Done`
+- Issue: [#361](https://github.com/davidvanlaatum/inventree-mcp/issues/361).
+- Depends on: F-S121 (#352), merged in #353.
+- Scope: Upgrade the tested InvenTree baseline to 1.8.1 / API 614 and review upstream runtime and API changes against existing MCP workflows.
+- Acceptance:
+  - [x] Align runtime and Docker pins, compatibility table, and current baseline documentation.
+  - [x] Verify API 614 schema provenance and assess upstream fixes for existing MCP workflows.
+  - [x] Pass the full default Docker-backed race suite, compare per-package coverage, and complete specialist review.
+- Plan: Align the build-info and Docker image pins, README compatibility table, and current baseline docs. Verify the tagged API source and unchanged schema export, exercise the existing stock-install and other MCP workflows in the full suite, then compare package coverage and complete specialist review.
+- Source evidence: InvenTree 1.8.1 release commit `7078f1b0587686623b410719de0153e41b412f78` declares API 614. See [schema provenance](api-schema.md).
+- Validation: `INVENTREE_TEST_SKIP_DOCKER=1 go test -race -timeout=20m -covermode=atomic -coverprofile=<profile> ./...` passed on base and head. All 23 measured packages had identical covered and total statement counts. `go vet ./...`, `golangci-lint run`, schema checksum, and `git diff --check` passed. `go test -race -timeout=20m -covermode=atomic -coverprofile=<profile> ./...` passed against the official InvenTree 1.8.1 image (API 614), including live runtime identification, existing stock-install client coverage, and the MCP integration suites.
+- Review: Senior Go, QA, Product, and Infosec reviewers inspected the worktree. No actionable findings. Existing stock-install request, confirmation, rejection, and read-back behavior still matches the upstream endpoint.
+- Residual risk: The disposable API suite does not cover concurrent component installs, populated database migrations, or browser-based SSO and MFA.
